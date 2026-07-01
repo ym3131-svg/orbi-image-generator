@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ORBI Image Generator
 
-## Getting Started
+ORBI is a Next.js app for generating brand-aligned campaign product photography. Import products, analyze creative references, and run a multi-step generation pipeline with quality scoring — powered by OpenAI and Google Gemini.
 
-First, run the development server:
+## Features
+
+- **Campaign workspaces** — organize products, presets, and creative references per brand or campaign
+- **Product import** — upload images or import from a product URL; vision analysis extracts materials, colors, and visual DNA
+- **Creative references** — import brand reference images or scrape a brand website for visual direction
+- **Image generation** — generate campaign shots with OpenAI (`gpt-image-1`) or Gemini image models
+- **Quality pipeline** — optional scoring for product match, brand fidelity, lighting realism, reflections, and environmental integration
+- **Provider settings** — configure API keys and models in the UI at `/settings`, or via environment variables
+
+## Prerequisites
+
+- [Node.js](https://nodejs.org/) 20+
+- An [OpenAI API key](https://platform.openai.com/api-keys) and/or [Google Gemini API key](https://aistudio.google.com/apikey)
+
+## Getting started
+
+### 1. Clone the repo
+
+```bash
+git clone https://github.com/ym3131-svg/orbi-image-genarator.git
+cd orbi-image-genarator
+```
+
+### 2. Install dependencies
+
+```bash
+npm install
+```
+
+### 3. Configure API keys
+
+Create a `.env.local` file in the project root (this file is gitignored and never committed):
+
+```bash
+OPENAI_API_KEY=sk-...
+GEMINI_API_KEY=...
+```
+
+Optional overrides:
+
+```bash
+OPENAI_MODEL=gpt-image-1
+GEMINI_MODEL=gemini-2.5-flash-image
+```
+
+You can also add keys in the app under **Settings** (`/settings`). Keys saved there are stored in your browser's local storage.
+
+### 4. Run the dev server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm run start` | Run the production server |
+| `npm run lint` | Run ESLint |
 
-## Learn More
+## Project layout
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/           Next.js App Router pages and API routes
+components/    UI components
+lib/           Generation pipeline, scoring, product analysis, providers
+public/        Sample product and creative reference assets
+scripts/       Developer diagnostics and validation scripts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploying
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+This app can be deployed on [Vercel](https://vercel.com) or any Node.js host that supports Next.js 16.
 
-## Deploy on Vercel
+Set `OPENAI_API_KEY` and/or `GEMINI_API_KEY` as environment variables in your hosting provider. Do not commit `.env.local`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Sharing with collaborators
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Invite them as collaborators on the GitHub repo (private repos), or share the public repo URL.
+2. Each person clones the repo, runs `npm install`, and adds their own API keys.
+3. Workspaces and provider keys saved in the browser are per-user — they are not synced through git.
+
+## Security notes
+
+- Never commit API keys or `.env.local`.
+- Generated images and uploaded assets in `public/` may contain brand or product content — review before pushing if you fork this repo for a new project.
+
+## License
+
+Private project. All rights reserved unless otherwise specified by the repository owner.
