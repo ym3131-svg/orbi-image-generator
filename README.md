@@ -21,8 +21,8 @@ ORBI is a Next.js app for generating brand-aligned campaign product photography.
 ### 1. Clone the repo
 
 ```bash
-git clone https://github.com/ym3131-svg/orbi-image-genarator.git
-cd orbi-image-genarator
+git clone https://github.com/ym3131-svg/orbi-image-generator.git
+cd orbi-image-generator
 ```
 
 ### 2. Install dependencies
