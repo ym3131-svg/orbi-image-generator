@@ -79,6 +79,4 @@ export async function resolveProductReferenceDataUrls(
   return resolved;
 }
 
-import { dataUrlToBuffer } from "@/lib/dataUrl";
-
 export { dataUrlToBuffer } from "@/lib/dataUrl";

@@ -1,5 +1,5 @@
 import type { ParsedProviderError } from "@/lib/providerErrors";
-import { isQuotaError, isQuotaErrorMessage } from "@/lib/providerErrors";
+import { isQuotaErrorMessage } from "@/lib/providerErrors";
 
 export type GeminiQuotaStatus =
   | "available"

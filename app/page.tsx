@@ -26,97 +26,48 @@ import {
 import { measureDisplayImageSize } from "@/lib/imageDisplayDimensions";
 import { OPENAI_IMAGE_LIMIT } from "@/lib/openaiImageLimit";
 import {
-  buildWeightedStyleSummary,
   createAnalyzedVisualAnalysis,
   createManualVisualAnalysis,
-  EMPTY_VISUAL_DNA_STYLE,
-  formatAnalysisDate,
-  formatDetectedMaterials,
-  hasVisualDnaStyleAttributes,
-  isVisualDnaValid,
-  totalVisualDnaWeight,
-  visualDnaAnalysisSummary,
-  VISUAL_DNA_STYLE_FIELDS,
   type VisualDnaReference,
-  type WeightedStyleSummary,
 } from "@/lib/visualDna";
-import { analyzeVisualDnaFromWebsite } from "@/lib/visualDnaAnalysis";
 import { importReferenceBrand } from "@/lib/referenceBrandImport";
 import { mergeBrandImportCreativeReferences } from "@/lib/creativeReferences";
 import type { MaterialCategory } from "@/lib/materialLighting";
-import { buildReferenceMaterialProfileSummary } from "@/lib/materialLighting";
 import {
-  EMPTY_REFERENCE_MATERIAL_PROFILE,
   type ReferenceMaterialProfile,
 } from "@/lib/referenceMaterialProfile";
 import {
   EMPTY_PHOTOGRAPHY_PROFILE,
-  formatPhotographyProfileSummary,
   type PhotographyProfile,
 } from "@/lib/photographyProfile";
-import { ProductAssetManager } from "@/components/ProductAssetManager";
 import {
-  analyzeProductFromUrl,
-  createAnalyzedProductAnalysis,
   createManualProductAnalysis,
-  formatProductAnalysisDate,
-  hasProductAttributes,
-  mergeAnalyzedProductFields,
-  PRODUCT_ADVANCED_FIELDS,
-  productAnalysisSummary,
-  reanalyzeProductVision,
-  resolveAnalysisTargetProduct,
   type ProductAnalysis,
 } from "@/lib/productAnalysis";
 import {
   EMPTY_PRODUCT_VISUAL_DNA,
-  hasProductVisualDna,
   normalizeProductVisualDna,
-  PRODUCT_VISUAL_DNA_FIELDS,
   type ProductVisualDna,
 } from "@/lib/productVisualDna";
 import { EMPTY_PRODUCT_SURFACE_DNA } from "@/lib/productSurfaceDna";
 import {
   EMPTY_EXACT_PRODUCT_ASSET,
   getPrimaryProductImage,
-  hasExactProductAsset,
-  logExactProductDebug,
-  prepareExactProductAsset,
-  validateExactProductRequirements,
   type ExactProductAsset,
 } from "@/lib/exactProduct";
 import {
-  isPhotographyMode,
-  isPreservationMode,
-  PRODUCT_FIDELITY_FIELD_HINT,
-  PRODUCT_FIDELITY_OPTIONS,
-} from "@/lib/productFidelity";
-import {
   DEFAULT_PRODUCT_FIDELITY,
-  EMPTY_PRODUCT_MEMORY,
-  formatLastAnalyzed,
   getSourceOfTruthImages,
-  hasProductMemory,
-  PRODUCT_IMAGES_MISSING_WARNING,
-  productImageDisplaySrc,
-  productMemoryStatus,
-  productNeedsImageAnalysis,
   type ProductFidelity,
   type ProductImage,
   type ProductMemory,
 } from "@/lib/productMemory";
 import {
-  mergeUploadedProductImages,
-  uploadProductImageFiles,
-} from "@/lib/productImageUpload";
-import {
   averageBrandMatchScore,
   averageFinalScore,
-  computeFinalScore,
   matchQualityEmoji,
   matchQualityLabel,
   matchQualityTier,
-  prepareBrandMatchContext,
   scoreBrandMatch,
   type BrandMatchScore,
 } from "@/lib/brandMatchScore";
@@ -137,12 +88,7 @@ import {
   type FidelityAttemptCandidate,
 } from "@/lib/productFidelityRetry";
 import {
-  photographyReferenceWarning,
-  validatePhotographyRequirements,
-} from "@/lib/productPhotography";
-import {
   buildScoredAttempt,
-  isCampaignCreativeType,
   partitionScoredAttempts,
   selectBestScoredAttempt,
   type ScoredGenerationAttempt,
@@ -158,19 +104,14 @@ import {
 } from "@/lib/productMatchScore";
 import {
   buildProductPreservationStatus,
-  EXACT_PRODUCT_MODE_DESCRIPTION,
   EXACT_PRODUCT_SAFETY_CHECK_HINT,
-  hasLockedProductAttributes,
   isProductPreservationSafe,
-  lockedAttributesSummary,
-  PRODUCT_PRESERVATION_WORKFLOW,
   toProductPreservationRecord,
   type ProductPreservationRecord,
 } from "@/lib/productPreservation";
-import { generatePrompts, normalizeOutputCount, type GenerationMode, type OutputCount, type ProductRules, type WorkspaceRules } from "@/lib/promptGenerator";
+import { normalizeOutputCount, type GenerationMode, type OutputCount, type ProductRules, type WorkspaceRules } from "@/lib/promptGenerator";
 import {
   assignPromptsToProviders,
-  getProviderSplit,
   type ModelChoice,
 } from "@/lib/providers";
 import {
@@ -191,12 +132,10 @@ import {
   type AnalysisPersistMeta,
 } from "@/lib/workspaces";
 import { Combobox } from "@/components/Combobox";
-import { EstimatedCostPanel } from "@/components/EstimatedCostPanel";
 import { ProductDiagnosticsPanel } from "@/components/ProductDiagnosticsPanel";
 import {
   ProviderHealthPanel,
   ProviderQuotaNotice,
-  ProviderReadinessNotice,
 } from "@/components/ProviderHealthPanel";
 import { GeminiCapabilityPanel } from "@/components/GeminiCapabilityPanel";
 import { GeminiModelDebugPanel } from "@/components/GeminiModelDebugPanel";
@@ -328,8 +267,6 @@ type Workspace = {
   visualDnaReferences: VisualDnaReference[];
 } & WorkspaceRules;
 
-type VisualDnaDraft = Omit<VisualDnaReference, "id">;
-
 type GenerationPreset = {
   id: string;
   name: string;
@@ -347,14 +284,6 @@ const EMPTY_WORKSPACE_RULES: WorkspaceRules = {
   aestheticKeywords: "",
   avoidKeywords: "",
   materials: "",
-};
-
-const EMPTY_PRODUCT_RULES: ProductRules = {
-  productDescription: "",
-  materials: "",
-  visualDetails: "",
-  themes: "",
-  avoidKeywords: "",
 };
 
 type CreativeType =
@@ -390,10 +319,7 @@ type FormState = {
 type ModalMode =
   | { type: "closed" }
   | { type: "workspace"; editingId?: string }
-  | { type: "product"; editingId?: string }
-  | { type: "product-assets"; productId: string }
   | { type: "preset"; editingId?: string }
-  | { type: "visual-dna"; editingId?: string }
   | { type: "settings" };
 
 /* ─── Constants ─────────────────────────────────────────────────────────── */
@@ -414,8 +340,6 @@ const VISUAL_DIRECTIONS: { value: VisualDirection; label: string }[] = [
 ];
 
 const ASPECT_RATIOS: AspectRatio[] = ["1:1", "4:5", "16:9", "9:16"];
-
-const OUTPUT_COUNT_OPTIONS: OutputCount[] = [6, 12, 24];
 
 const GENERATION_MODES: {
   value: GenerationMode;
@@ -891,10 +815,6 @@ function creativeTypeLabel(value: CreativeType) {
   return CREATIVE_TYPES.find((t) => t.value === value)?.label ?? value;
 }
 
-function visualDirectionLabel(value: VisualDirection) {
-  return VISUAL_DIRECTIONS.find((d) => d.value === value)?.label ?? value;
-}
-
 function generationModeLabel(value: GenerationMode) {
   return GENERATION_MODES.find((mode) => mode.value === value)?.label ?? value;
 }
@@ -1116,47 +1036,6 @@ function FormSection({
   );
 }
 
-function StepRequiredNotice({
-  children,
-  action,
-}: {
-  children: React.ReactNode;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-5 py-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-amber-300/75">
-        Step required
-      </p>
-      <p className="mt-2 text-[15px] leading-relaxed text-amber-100/90">
-        {children}
-      </p>
-      {action}
-    </div>
-  );
-}
-
-function ProductMemoryChecklist({
-  items,
-}: {
-  items: Array<{ done: boolean; label: string }>;
-}) {
-  return (
-    <div className="space-y-2">
-      {items.map((item) => (
-        <p
-          key={item.label}
-          className={`text-[16px] tracking-[-0.01em] ${
-            item.done ? "text-foreground" : "text-secondary/70"
-          }`}
-        >
-          {item.done ? "✓" : "○"} {item.label}
-        </p>
-      ))}
-    </div>
-  );
-}
-
 function ChevronToggle({ open }: { open: boolean }) {
   return (
     <svg
@@ -1235,280 +1114,6 @@ function ProductPreservationBadge({
     >
       {status.label}
     </span>
-  );
-}
-
-function ProductPreservationPanel({ product }: { product: Product }) {
-  const primary = getPrimaryProductImage(product.productImages);
-  const hasCutout = hasExactProductAsset(product.exactProductAsset);
-  const lockedLines = hasLockedProductAttributes(
-    product.exactProductAsset.lockedAttributes,
-  )
-    ? lockedAttributesSummary(product.exactProductAsset.lockedAttributes)
-    : hasProductVisualDna(product.productVisualDna)
-      ? lockedAttributesSummary({
-          silhouette: product.productVisualDna.silhouette,
-          materials: product.productVisualDna.materials,
-          colors: product.productVisualDna.colors,
-          construction: product.productVisualDna.construction,
-          proportions: product.productVisualDna.proportions,
-        })
-      : [];
-
-  const prepComplete: Record<string, boolean> = {
-    "master-asset": Boolean(primary),
-    "background-removal": hasCutout,
-    "lock-attributes": lockedLines.length > 0,
-  };
-
-  return (
-    <div className="rounded-xl border border-accent/20 bg-accent/5 px-4 py-4">
-      <p className="text-[13px] font-medium text-accent">Product Preservation</p>
-      <p className="mt-1 text-[12px] leading-relaxed text-muted">
-        {EXACT_PRODUCT_MODE_DESCRIPTION}
-      </p>
-      <div className="mt-3 space-y-2">
-        {PRODUCT_PRESERVATION_WORKFLOW.map((step) => {
-          const isPrepStep = step.id in prepComplete;
-          const complete = isPrepStep
-            ? prepComplete[step.id]
-            : false;
-
-          return (
-            <div key={step.id} className="text-[12px] text-secondary">
-              <p>
-                {complete ? "✓" : "○"} {step.label}
-              </p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                {step.description}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-      {lockedLines.length > 0 && (
-        <div className="mt-4 rounded-lg border border-border bg-surface px-3 py-3">
-          <p className="text-[12px] font-medium text-foreground">
-            Locked attributes
-          </p>
-          <ul className="mt-2 space-y-1 text-[12px] leading-relaxed text-secondary">
-            {lockedLines.map((line) => (
-              <li key={line}>• {line}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      <p className="mt-3 text-[11px] leading-relaxed text-muted">
-        {EXACT_PRODUCT_SAFETY_CHECK_HINT}
-      </p>
-    </div>
-  );
-}
-
-function ExpandableProductRules({
-  product,
-  hydrated,
-  onManageAssets,
-}: {
-  product: Product;
-  hydrated: boolean;
-  onManageAssets?: () => void;
-}) {
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const hasVisualDna = hasProductVisualDna(product.productVisualDna);
-  const hasMemory = hasProductMemory(product.productMemory);
-  const hasAttributes = hasProductAttributes(product);
-  const analysisSummary = productAnalysisSummary(product.analysis, product);
-  const memoryStatus = productMemoryStatus(product);
-  const imageCount = product.productImages.length;
-  const confidence =
-    product.productMemory.confidence ||
-    product.analysis.confidenceScore ||
-    null;
-  const lastAnalyzedLabel = formatLastAnalyzed(
-    product.lastAnalyzed || product.analysis.lastAnalyzedAt,
-  );
-
-  return (
-    <div className="overflow-hidden rounded-xl border border-border/70 bg-surface/20 p-5">
-      <div className="min-w-0">
-        <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-secondary/60">
-          Product status
-        </p>
-        <p className="mt-2 text-[15px] leading-relaxed text-secondary/90">
-          {analysisSummary}
-        </p>
-        {productNeedsImageAnalysis(product) && (
-          <div className="mt-4">
-            <StepRequiredNotice>
-              {PRODUCT_IMAGES_MISSING_WARNING}
-            </StepRequiredNotice>
-          </div>
-        )}
-      </div>
-
-          {(memoryStatus.imagesDownloaded ||
-        memoryStatus.visualDnaAnalyzed ||
-        memoryStatus.memoryCreated ||
-        hasExactProductAsset(product.exactProductAsset)) && (
-        <div className="mt-4 space-y-3 rounded-xl border border-border/80 bg-surface/30 px-5 py-4">
-          <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-secondary/60">
-            Product Memory
-          </p>
-          <ProductMemoryChecklist
-            items={[
-              {
-                done: memoryStatus.imagesDownloaded,
-                label:
-                  imageCount > 0
-                    ? `Images downloaded (${imageCount})`
-                    : "Images downloaded",
-              },
-              {
-                done: memoryStatus.visualDnaAnalyzed,
-                label: "Visual DNA analyzed",
-              },
-              {
-                done: memoryStatus.memoryCreated,
-                label: "Product Memory created",
-              },
-              {
-                done: hasExactProductAsset(product.exactProductAsset),
-                label: "Product cutout ready (preservation)",
-              },
-            ]}
-          />
-          {(confidence !== null || lastAnalyzedLabel) && (
-            <p className="text-[12px] text-muted">
-              {confidence !== null && `${confidence}% confidence`}
-              {confidence !== null && lastAnalyzedLabel && " · "}
-              {lastAnalyzedLabel && `Last analyzed ${lastAnalyzedLabel}`}
-            </p>
-          )}
-        </div>
-      )}
-
-      {product.productImages.length > 0 && (
-        <div className="mt-4">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-muted">
-              Product Images
-            </p>
-            {onManageAssets && (
-              <button
-                type="button"
-                onClick={onManageAssets}
-                className="text-[12px] font-medium text-accent transition-colors hover:text-accent-hover"
-              >
-                Manage Assets
-              </button>
-            )}
-          </div>
-          <div className="grid grid-cols-4 gap-2">
-            {product.productImages.map((image) => (
-              <div
-                key={image.id}
-                className={`overflow-hidden rounded-lg border bg-surface ${
-                  image.enabled === false
-                    ? "border-border opacity-50"
-                    : image.isPrimary
-                      ? "border-accent/40"
-                      : "border-border"
-                }`}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={productImageDisplaySrc(image)}
-                  alt={`${product.name} ${image.role}`}
-                  className="aspect-square w-full object-cover"
-                />
-                <p className="px-2 py-1 text-[10px] uppercase tracking-[0.08em] text-muted">
-                  {image.isPrimary ? "primary" : image.role}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {hasVisualDna && (
-        <div className="mt-4 overflow-hidden rounded-lg border border-emerald-500/20 bg-emerald-500/5">
-          <div className="border-b border-emerald-500/10 px-4 py-3">
-            <p className="text-[13px] font-medium text-emerald-300">
-              Locked Product Attributes
-            </p>
-            <p className="mt-1 text-[12px] text-muted">
-              Fixed during Exact Product compositing — never redrawn
-            </p>
-          </div>
-          <div className="space-y-3 px-4 py-4">
-            {PRODUCT_VISUAL_DNA_FIELDS.map(({ key, label }) => {
-              const value = product.productVisualDna[key].trim();
-              if (!value) return null;
-              return (
-                <p
-                  key={key}
-                  className="text-[14px] leading-relaxed text-secondary"
-                >
-                  <span className="font-medium text-foreground">{label}</span>
-                  {" · "}
-                  {value}
-                </p>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {hasMemory && (
-        <div className="mt-4 overflow-hidden rounded-lg border border-border bg-surface px-4 py-4">
-          <p className="text-[13px] font-medium text-foreground">
-            Preserve Features
-          </p>
-          <p className="mt-2 text-[13px] leading-relaxed text-secondary">
-            {product.productMemory.preserveFeatures.join(", ")}
-          </p>
-        </div>
-      )}
-
-      {hasAttributes && (
-        <div className="mt-4 overflow-hidden rounded-lg border border-border bg-surface">
-          <button
-            type="button"
-            onClick={() => setAdvancedOpen((current) => !current)}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-hover"
-          >
-            <span className="text-[13px] font-medium text-secondary">
-              Show Advanced Attributes
-            </span>
-            <ChevronToggle open={advancedOpen} />
-          </button>
-          {advancedOpen && (
-            <div className="space-y-3 border-t border-divider px-4 py-4">
-              {PRODUCT_ADVANCED_FIELDS.map((field) => {
-                const value =
-                  field.key === "name"
-                    ? product.name.trim()
-                    : product[field.key].trim();
-                if (!value) return null;
-                return (
-                  <p
-                    key={field.key}
-                    className="text-[14px] leading-relaxed text-secondary"
-                  >
-                    <span className="font-medium text-foreground">
-                      {field.label}
-                    </span>
-                    {" · "}
-                    {value}
-                  </p>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -2289,225 +1894,6 @@ function RecentGenerationsPanel({
   );
 }
 
-function VisualDnaReferenceCard({
-  reference,
-  hydrated,
-  onEdit,
-  onDelete,
-}: {
-  reference: VisualDnaReference;
-  hydrated: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
-}) {
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const hasStyleAttributes = hasVisualDnaStyleAttributes(reference);
-  const analysisSummary = visualDnaAnalysisSummary(reference);
-
-  return (
-    <div className="group relative rounded-xl border border-border bg-card p-5 transition-colors hover:border-border hover:bg-hover">
-      <div className="flex items-start justify-between gap-3 pr-10">
-        <div className="min-w-0 flex-1">
-          <p className="text-[16px] font-medium tracking-[-0.02em] text-foreground">
-            {reference.brandName}
-          </p>
-          <p className="mt-1 truncate text-[14px] text-secondary">
-            {hydrated
-              ? formatPublicUrl(reference.url) || "No URL"
-              : "\u00A0"}
-          </p>
-          <p className="mt-2 text-[13px] text-muted">{analysisSummary}</p>
-          {reference.referenceMaterialProfile.detectedMaterials.length > 0 && (
-            <p className="mt-1 text-[13px] text-secondary">
-              Materials in reference imagery:{" "}
-              {formatDetectedMaterials(reference)}
-            </p>
-          )}
-          {reference.referenceMaterialProfile.objectTypes.length > 0 && (
-            <p className="mt-1 text-[13px] text-muted">
-              Objects:{" "}
-              {reference.referenceMaterialProfile.objectTypes.slice(0, 4).join(", ")}
-            </p>
-          )}
-          {formatPhotographyProfileSummary(reference.photographyProfile) && (
-            <p className="mt-1 text-[13px] text-secondary">
-              Photography:{" "}
-              {formatPhotographyProfileSummary(reference.photographyProfile)}
-            </p>
-          )}
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <span className="rounded-full bg-accent-light px-2.5 py-0.5 text-[12px] font-semibold text-accent">
-            {reference.weight}%
-          </span>
-        </div>
-      </div>
-
-      {hasStyleAttributes && (
-        <div className="mt-4 overflow-hidden rounded-lg border border-border bg-surface">
-          <button
-            type="button"
-            onClick={() => setAdvancedOpen((current) => !current)}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-hover"
-          >
-            <span className="text-[13px] font-medium text-secondary">
-              Show Advanced Attributes
-            </span>
-            <ChevronToggle open={advancedOpen} />
-          </button>
-          {advancedOpen && (
-            <div className="space-y-3 border-t border-divider px-4 py-4">
-              {VISUAL_DNA_STYLE_FIELDS.map((field) => {
-                const value = reference[field.key].trim();
-                if (!value) return null;
-                return (
-                  <p
-                    key={field.key}
-                    className="text-[14px] leading-relaxed text-secondary"
-                  >
-                    <span className="font-medium text-foreground">
-                      {field.label}
-                    </span>
-                    {" · "}
-                    {value}
-                  </p>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="absolute right-3 top-3 flex gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-        <button
-          type="button"
-          onClick={onEdit}
-          className="rounded-lg p-1.5 text-muted transition-colors hover:bg-hover hover:text-foreground"
-          aria-label={`Edit ${reference.brandName}`}
-        >
-          <EditIcon />
-        </button>
-        <button
-          type="button"
-          onClick={onDelete}
-          className="rounded-lg p-1.5 text-muted transition-colors hover:bg-red-500/10 hover:text-red-400"
-          aria-label={`Delete ${reference.brandName}`}
-        >
-          <TrashIcon />
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function VisualDnaPanel({
-  references,
-  hydrated,
-  onAdd,
-  onEdit,
-  onDelete,
-}: {
-  references: VisualDnaReference[];
-  hydrated: boolean;
-  onAdd: () => void;
-  onEdit: (id: string) => void;
-  onDelete: (id: string) => void;
-}) {
-  const totalWeight = totalVisualDnaWeight(references);
-  const isValid = isVisualDnaValid(references);
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${
-            isValid
-              ? "bg-accent-light text-accent"
-              : "bg-amber-500/10 text-amber-400"
-          }`}
-        >
-          {totalWeight}% / 100%
-        </span>
-        <GhostButton onClick={onAdd}>
-          <PlusIcon />
-          Add Reference
-        </GhostButton>
-      </div>
-
-      {!isValid && references.length > 0 && (
-        <p className="text-[13px] text-amber-400">
-          Reference weights must total exactly 100% before generating.
-        </p>
-      )}
-
-      {references.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-card px-4 py-6 text-center">
-          <p className="text-[14px] text-secondary">
-            Add a reference with brand name, website URL, and weight — then
-            analyze to extract visual style automatically.
-          </p>
-        </div>
-      ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {references.map((reference) => (
-            <VisualDnaReferenceCard
-              key={reference.id}
-              reference={reference}
-              hydrated={hydrated}
-              onEdit={() => onEdit(reference.id)}
-              onDelete={() => onDelete(reference.id)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function WeightedStyleSummaryPanel({
-  summary,
-  isValid,
-}: {
-  summary: WeightedStyleSummary | null;
-  isValid: boolean;
-}) {
-  if (!summary || !isValid) return null;
-
-  const rows: { label: string; value: string }[] = [
-    { label: "Lighting", value: summary.lighting },
-    { label: "Composition", value: summary.composition },
-    { label: "Background", value: summary.background },
-    { label: "Color", value: summary.color },
-    { label: "Material", value: summary.material },
-    { label: "Mood", value: summary.mood },
-  ].filter((row) => row.value);
-
-  return (
-    <div className="mb-6 rounded-xl border border-border bg-card p-5">
-      <div className="mb-4">
-        <p className="text-[13px] font-medium text-secondary">
-          Weighted Style Summary
-        </p>
-        <p className="mt-1 text-[13px] leading-relaxed text-muted">
-          Final blended Visual DNA injected into every generated prompt.
-        </p>
-      </div>
-      <dl className="space-y-4">
-        {rows.map((row) => (
-          <div key={row.label} className="grid gap-1 sm:grid-cols-[100px_1fr]">
-            <dt className="text-[13px] font-medium text-secondary">
-              {row.label}
-            </dt>
-            <dd className="text-[14px] leading-relaxed text-foreground">
-              {row.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
 /* ─── Main Page ─────────────────────────────────────────────────────────── */
 
 export default function Home() {
@@ -2569,21 +1955,6 @@ export default function Home() {
   const [providerQuotaStatus, setProviderQuotaStatus] = useState<
     Partial<Record<ProviderName, ParsedProviderError>>
   >({});
-  const [visualDnaShowAdvanced, setVisualDnaShowAdvanced] = useState(false);
-  const [isAnalyzingVisualDnaDraft, setIsAnalyzingVisualDnaDraft] =
-    useState(false);
-  const [productShowAdvanced, setProductShowAdvanced] = useState(false);
-  const [isAnalyzingProductDraft, setIsAnalyzingProductDraft] = useState(false);
-  const [isReanalyzingProductDraft, setIsReanalyzingProductDraft] =
-    useState(false);
-  const [isUploadingProductImages, setIsUploadingProductImages] =
-    useState(false);
-  const productImageUploadInputRef = useRef<HTMLInputElement>(null);
-  const [productAnalysisError, setProductAnalysisError] = useState<string | null>(
-    null,
-  );
-  const [isReanalyzingAssets, setIsReanalyzingAssets] = useState(false);
-  const [assetDraft, setAssetDraft] = useState<ProductImage[]>([]);
   const promptsPanelRef = useRef<HTMLDivElement>(null);
 
   const [form, setForm] = useState<FormState>(() => ({
@@ -2606,19 +1977,6 @@ export default function Home() {
     ...EMPTY_WORKSPACE_RULES,
   });
 
-  const [productDraft, setProductDraft] = useState({
-    productUrl: "",
-    name: "",
-    ...EMPTY_PRODUCT_RULES,
-    productImages: [] as ProductImage[],
-    productVisualDna: EMPTY_PRODUCT_VISUAL_DNA,
-    productMemory: EMPTY_PRODUCT_MEMORY,
-    exactProductAsset: EMPTY_EXACT_PRODUCT_ASSET,
-    lastAnalyzed: "",
-    analysisDiagnostics: undefined as ProductAnalysisDiagnostics | undefined,
-    analysis: createManualProductAnalysis(),
-  });
-
   const [presetDraft, setPresetDraft] = useState<PresetDraft>({
     name: "",
     creativeType: "product-photography",
@@ -2626,16 +1984,6 @@ export default function Home() {
     notes: "",
     aspectRatio: "1:1",
     outputQuality: "2k",
-  });
-
-  const [visualDnaDraft, setVisualDnaDraft] = useState<VisualDnaDraft>({
-    url: "",
-    brandName: "",
-    weight: 100,
-    ...EMPTY_VISUAL_DNA_STYLE,
-    referenceMaterialProfile: { ...EMPTY_REFERENCE_MATERIAL_PROFILE },
-    photographyProfile: { ...EMPTY_PHOTOGRAPHY_PROFILE },
-    analysis: createManualVisualAnalysis(),
   });
 
   const activeWorkspace = useMemo(
@@ -2682,30 +2030,6 @@ export default function Home() {
     if (!activeWorkspace || !activePresetId) return null;
     return activeWorkspace.presets.find((p) => p.id === activePresetId)?.name ?? null;
   }, [activeWorkspace, activePresetId]);
-
-  const visualDnaSummary = useMemo(
-    () =>
-      activeWorkspace
-        ? buildWeightedStyleSummary(activeWorkspace.visualDnaReferences)
-        : null,
-    [activeWorkspace],
-  );
-
-  const visualDnaValid = useMemo(
-    () =>
-      activeWorkspace
-        ? isVisualDnaValid(activeWorkspace.visualDnaReferences)
-        : false,
-    [activeWorkspace],
-  );
-
-  const projectedVisualDnaTotal = useMemo(() => {
-    if (!activeWorkspace || modal.type !== "visual-dna") return 0;
-    const others = activeWorkspace.visualDnaReferences.filter(
-      (r) => r.id !== modal.editingId,
-    );
-    return totalVisualDnaWeight(others) + visualDnaDraft.weight;
-  }, [activeWorkspace, modal, visualDnaDraft.weight]);
 
   useEffect(() => {
     if (skipWorkspacePersist.current) {
@@ -2984,138 +2308,6 @@ export default function Home() {
     setModal({ type: "workspace", editingId });
   }
 
-  function openProductAssetManager(productId: string) {
-    const product = activeWorkspace?.products.find((p) => p.id === productId);
-    if (!product) return;
-    setAssetDraft(product.productImages);
-    setModal({ type: "product-assets", productId });
-  }
-
-  function saveProductAssets() {
-    if (!activeWorkspace || modal.type !== "product-assets") return;
-
-    setWorkspaces((prev) =>
-      prev.map((w) =>
-        w.id === activeWorkspace.id
-          ? {
-              ...w,
-              products: w.products.map((p) =>
-                p.id === modal.productId
-                  ? {
-                      ...p,
-                      productImages: assetDraft,
-                      exactProductAsset: EMPTY_EXACT_PRODUCT_ASSET,
-                    }
-                  : p,
-              ),
-            }
-          : w,
-      ),
-    );
-    setModal({ type: "closed" });
-  }
-
-  async function reanalyzeProductAssets() {
-    if (!activeWorkspace || modal.type !== "product-assets") return;
-
-    const product = activeWorkspace.products.find(
-      (p) => p.id === modal.productId,
-    );
-    if (!product?.productUrl.trim()) return;
-
-    setIsReanalyzingAssets(true);
-    try {
-      const openaiApiKey = providerSettings.openai.apiKey.trim() || undefined;
-      const result = await reanalyzeProductVision(
-        product.productUrl,
-        assetDraft,
-        openaiApiKey,
-      );
-
-      const analyzedAt =
-        result.product.lastAnalyzed ?? new Date().toISOString();
-
-      setAssetDraft(result.product.productImages ?? assetDraft);
-
-      const savedProduct = mergeAnalyzedProductFields(product, {
-        ...result.product,
-        lastAnalyzed: analyzedAt,
-      });
-      const productWithAnalysis = {
-        ...savedProduct,
-        analysis: createAnalyzedProductAnalysis(result.confidenceScore),
-      };
-
-      console.log(
-        "[analysis] saving",
-        productWithAnalysis.id,
-        productWithAnalysis.productImages.length,
-      );
-      analysisPersistMeta.current = {
-        name: productWithAnalysis.name,
-        imageCount: productWithAnalysis.productImages.length,
-      };
-
-      setWorkspaces((prev) =>
-        prev.map((w) =>
-          w.id === activeWorkspace.id
-            ? {
-                ...w,
-                products: w.products.map((p) =>
-                  p.id === modal.productId ? productWithAnalysis : p,
-                ),
-              }
-            : w,
-        ),
-      );
-    } catch (error) {
-      console.log("[product] reanalysis error", ensureError(error));
-    } finally {
-      setIsReanalyzingAssets(false);
-    }
-  }
-
-  function openProductModal(editingId?: string) {
-    setProductShowAdvanced(false);
-    setIsAnalyzingProductDraft(false);
-
-    if (editingId && activeWorkspace) {
-      const prod = activeWorkspace.products.find((p) => p.id === editingId);
-      if (prod) {
-        setProductDraft({
-          productUrl: prod.productUrl,
-          name: prod.name,
-          productDescription: prod.productDescription,
-          materials: prod.materials,
-          visualDetails: prod.visualDetails,
-          themes: prod.themes,
-          avoidKeywords: prod.avoidKeywords,
-          productImages: prod.productImages,
-          productVisualDna: prod.productVisualDna,
-          productMemory: prod.productMemory,
-          exactProductAsset: prod.exactProductAsset,
-          lastAnalyzed: prod.lastAnalyzed,
-          analysisDiagnostics: prod.analysisDiagnostics,
-          analysis: prod.analysis,
-        });
-      }
-    } else {
-      setProductDraft({
-        productUrl: "",
-        name: "",
-        ...EMPTY_PRODUCT_RULES,
-        productImages: [],
-        productVisualDna: EMPTY_PRODUCT_VISUAL_DNA,
-        productMemory: EMPTY_PRODUCT_MEMORY,
-        exactProductAsset: EMPTY_EXACT_PRODUCT_ASSET,
-        lastAnalyzed: "",
-        analysisDiagnostics: undefined,
-        analysis: createManualProductAnalysis(),
-      });
-    }
-    setModal({ type: "product", editingId });
-  }
-
   function saveWorkspace() {
     const {
       name,
@@ -3166,546 +2358,6 @@ export default function Home() {
       console.log("[workspace] saved", newId);
     }
     setModal({ type: "closed" });
-  }
-
-  function saveProduct() {
-    if (!activeWorkspace || !productDraft.name.trim()) return;
-
-    const rules: ProductRules = {
-      productDescription: productDraft.productDescription.trim(),
-      materials: productDraft.materials.trim(),
-      visualDetails: productDraft.visualDetails.trim(),
-      themes: productDraft.themes.trim(),
-      avoidKeywords: productDraft.avoidKeywords.trim(),
-    };
-
-    const productData = {
-      name: productDraft.name.trim(),
-      productUrl: productDraft.productUrl.trim(),
-      ...rules,
-      productImages: productDraft.productImages,
-      productVisualDna: productDraft.productVisualDna,
-      productMemory: productDraft.productMemory,
-      exactProductAsset: productDraft.exactProductAsset,
-      lastAnalyzed: productDraft.lastAnalyzed,
-      analysis: productDraft.analysis,
-    };
-
-    console.log(
-      "[analysis] saving product",
-      productData.productImages?.length ?? 0,
-      "images",
-    );
-
-    if (modal.type === "product" && modal.editingId) {
-      setWorkspaces((prev) =>
-        prev.map((w) =>
-          w.id === activeWorkspace.id
-            ? {
-                ...w,
-                products: w.products.map((p) => {
-                  if (p.id !== modal.editingId) return p;
-
-                  const updatedProduct = {
-                    ...mergeAnalyzedProductFields(p, productData),
-                    productUrl: productData.productUrl,
-                    exactProductAsset: productData.exactProductAsset,
-                    analysis: productData.analysis,
-                  };
-                  return updatedProduct;
-                }),
-              }
-            : w,
-        ),
-      );
-    } else {
-      const workspaceId = activeWorkspace.id;
-      const newId = uid("prod");
-      const newProduct: Product = { id: newId, ...productData };
-
-      setWorkspaces((prev) =>
-        prev.map((w) =>
-          w.id === workspaceId
-            ? { ...w, products: [...w.products, newProduct] }
-            : w,
-        ),
-      );
-      setForm((prev) => ({ ...prev, productId: newId }));
-    }
-    setModal({ type: "closed" });
-  }
-
-  async function analyzeProductDraft() {
-    if (!productDraft.productUrl.trim() || isAnalyzingProductDraft) return;
-
-    setIsAnalyzingProductDraft(true);
-    setProductAnalysisError(null);
-    setProductDraft((draft) => ({
-      ...draft,
-      analysis: {
-        ...draft.analysis,
-        sourceMode: "analyzed",
-        status: "analyzing",
-      },
-    }));
-
-    try {
-      const openaiApiKey = providerSettings.openai.apiKey.trim() || undefined;
-      const explicitProductId =
-        modal.type === "product" ? modal.editingId : undefined;
-
-      const existingProduct = activeWorkspace
-        ? resolveAnalysisTargetProduct(activeWorkspace.products, {
-            explicitProductId,
-            formProductId: form.productId,
-            activeProductId: activeProduct?.id,
-            productUrl: productDraft.productUrl,
-          })
-        : null;
-
-      const resolvedProductId = existingProduct?.id ?? null;
-
-      const result = await analyzeProductFromUrl(
-        productDraft.productUrl,
-        openaiApiKey,
-        resolvedProductId ?? undefined,
-      );
-
-      if (result.analysisWarning) {
-        setProductAnalysisError(result.analysisWarning);
-      } else {
-        setProductAnalysisError(null);
-      }
-
-      const analysisRecord = result.analysisAvailable
-        ? createAnalyzedProductAnalysis(result.confidenceScore)
-        : {
-            sourceMode: "manual" as const,
-            status: "idle" as const,
-            lastAnalyzedAt: null,
-            confidenceScore: null,
-          };
-
-      if (existingProduct && activeWorkspace) {
-        const updatedProduct = {
-          ...mergeAnalyzedProductFields(existingProduct, {
-            ...result.product,
-            analysisDiagnostics:
-              result.analysisDiagnostics ?? result.product.analysisDiagnostics,
-            lastAnalyzed: result.product.lastAnalyzed ?? "",
-          }),
-          productUrl: productDraft.productUrl.trim() || existingProduct.productUrl,
-          exactProductAsset: EMPTY_EXACT_PRODUCT_ASSET,
-          analysis: analysisRecord,
-        };
-
-        console.log(
-          "[analysis] saving",
-          updatedProduct.id,
-          updatedProduct.productImages.length,
-        );
-        analysisPersistMeta.current = {
-          name: updatedProduct.name,
-          imageCount: updatedProduct.productImages.length,
-        };
-
-        setWorkspaces((prev) =>
-          prev.map((w) =>
-            w.id === activeWorkspace.id
-              ? {
-                  ...w,
-                  products: w.products.map((p) =>
-                    p.id === existingProduct.id ? updatedProduct : p,
-                  ),
-                }
-              : w,
-          ),
-        );
-
-        setProductDraft((draft) => ({
-          ...draft,
-          productUrl: updatedProduct.productUrl,
-          name: updatedProduct.name,
-          productDescription: updatedProduct.productDescription,
-          materials: updatedProduct.materials,
-          visualDetails: updatedProduct.visualDetails,
-          themes: updatedProduct.themes,
-          avoidKeywords: updatedProduct.avoidKeywords,
-          productImages: updatedProduct.productImages,
-          productVisualDna: updatedProduct.productVisualDna,
-          productMemory: updatedProduct.productMemory,
-          exactProductAsset: updatedProduct.exactProductAsset,
-          lastAnalyzed: updatedProduct.lastAnalyzed,
-          analysisDiagnostics: updatedProduct.analysisDiagnostics,
-          analysis: updatedProduct.analysis,
-        }));
-
-        if (form.productId !== existingProduct.id) {
-          patchForm({ productId: existingProduct.id });
-        }
-      } else {
-        const analyzedProduct = mergeAnalyzedProductFields(
-          {
-            name: productDraft.name,
-            productDescription: productDraft.productDescription,
-            materials: productDraft.materials,
-            visualDetails: productDraft.visualDetails,
-            themes: productDraft.themes,
-            avoidKeywords: productDraft.avoidKeywords,
-            productImages: productDraft.productImages,
-            productVisualDna: productDraft.productVisualDna,
-            productMemory: productDraft.productMemory,
-            lastAnalyzed: productDraft.lastAnalyzed,
-            analysisDiagnostics: productDraft.analysisDiagnostics,
-          },
-          {
-            ...result.product,
-            analysisDiagnostics:
-              result.analysisDiagnostics ?? result.product.analysisDiagnostics,
-          },
-        );
-
-        console.log(
-          "[analysis] saving",
-          resolveProductDraftTargetId(),
-          analyzedProduct.productImages.length,
-        );
-
-        setProductDraft((draft) => ({
-          ...draft,
-          ...analyzedProduct,
-          exactProductAsset: EMPTY_EXACT_PRODUCT_ASSET,
-          analysis: analysisRecord,
-        }));
-      }
-    } catch (error) {
-      const err = ensureError(error);
-      console.error("[import] failed", err.message);
-      setProductAnalysisError(err.message);
-      setProductDraft((draft) => ({
-        ...draft,
-        analysis: {
-          sourceMode: "manual",
-          status: "failed",
-          lastAnalyzedAt: null,
-          confidenceScore: null,
-        },
-      }));
-    } finally {
-      setIsAnalyzingProductDraft(false);
-    }
-  }
-
-  function resolveProductDraftTargetId(): string {
-    if (modal.type === "product" && modal.editingId) {
-      return modal.editingId;
-    }
-    if (form.productId) {
-      return form.productId;
-    }
-    return uid("prod");
-  }
-
-  function persistProductDraftImages(
-    productImages: ProductImage[],
-    options?: { resetExactProductAsset?: boolean },
-  ) {
-    setProductDraft((draft) => ({
-      ...draft,
-      productImages,
-      exactProductAsset: options?.resetExactProductAsset
-        ? EMPTY_EXACT_PRODUCT_ASSET
-        : draft.exactProductAsset,
-    }));
-
-    if (!activeWorkspace || modal.type !== "product" || !modal.editingId) {
-      return;
-    }
-
-    setWorkspaces((prev) =>
-      prev.map((w) =>
-        w.id === activeWorkspace.id
-          ? {
-              ...w,
-              products: w.products.map((p) =>
-                p.id === modal.editingId
-                  ? {
-                      ...p,
-                      productImages,
-                      exactProductAsset: options?.resetExactProductAsset
-                        ? EMPTY_EXACT_PRODUCT_ASSET
-                        : p.exactProductAsset,
-                    }
-                  : p,
-              ),
-            }
-          : w,
-      ),
-    );
-  }
-
-  async function handleProductImageUpload(files: FileList | null) {
-    if (!files?.length || isUploadingProductImages) return;
-
-    setIsUploadingProductImages(true);
-    setProductAnalysisError(null);
-
-    try {
-      const productId = resolveProductDraftTargetId();
-      const uploaded = await uploadProductImageFiles(Array.from(files), {
-        productId,
-        productUrl: productDraft.productUrl,
-        existingImageCount: productDraft.productImages.length,
-      });
-      const merged = mergeUploadedProductImages(
-        productDraft.productImages,
-        uploaded,
-      );
-
-      persistProductDraftImages(merged, { resetExactProductAsset: true });
-    } catch (error) {
-      setProductAnalysisError(ensureError(error).message);
-    } finally {
-      setIsUploadingProductImages(false);
-      if (productImageUploadInputRef.current) {
-        productImageUploadInputRef.current.value = "";
-      }
-    }
-  }
-
-  async function reanalyzeProductDraft() {
-    if (
-      !productDraft.productUrl.trim() ||
-      productDraft.productImages.length === 0 ||
-      isReanalyzingProductDraft
-    ) {
-      return;
-    }
-
-    setIsReanalyzingProductDraft(true);
-    setProductAnalysisError(null);
-
-    try {
-      const openaiApiKey = providerSettings.openai.apiKey.trim() || undefined;
-      const result = await reanalyzeProductVision(
-        productDraft.productUrl,
-        productDraft.productImages,
-        openaiApiKey,
-      );
-
-      const analysisRecord = createAnalyzedProductAnalysis(
-        result.confidenceScore,
-      );
-      const analyzedAt = result.product.lastAnalyzed ?? new Date().toISOString();
-
-      const updatedFields = mergeAnalyzedProductFields(
-        {
-          name: productDraft.name,
-          productDescription: productDraft.productDescription,
-          materials: productDraft.materials,
-          visualDetails: productDraft.visualDetails,
-          themes: productDraft.themes,
-          avoidKeywords: productDraft.avoidKeywords,
-          productImages: productDraft.productImages,
-          productVisualDna: productDraft.productVisualDna,
-          productMemory: productDraft.productMemory,
-          lastAnalyzed: productDraft.lastAnalyzed,
-        },
-        {
-          ...result.product,
-          lastAnalyzed: analyzedAt,
-        },
-      );
-
-      setProductDraft((draft) => ({
-        ...draft,
-        ...updatedFields,
-        exactProductAsset: EMPTY_EXACT_PRODUCT_ASSET,
-        analysis: analysisRecord,
-      }));
-
-      if (activeWorkspace && modal.type === "product" && modal.editingId) {
-        const savedProduct = {
-          ...mergeAnalyzedProductFields(
-            activeWorkspace.products.find((p) => p.id === modal.editingId)!,
-            {
-              ...result.product,
-              lastAnalyzed: analyzedAt,
-            },
-          ),
-          exactProductAsset: EMPTY_EXACT_PRODUCT_ASSET,
-          analysis: analysisRecord,
-        };
-
-        console.log(
-          "[analysis] saving",
-          savedProduct.id,
-          savedProduct.productImages.length,
-        );
-        analysisPersistMeta.current = {
-          name: savedProduct.name,
-          imageCount: savedProduct.productImages.length,
-        };
-
-        setWorkspaces((prev) =>
-          prev.map((w) =>
-            w.id === activeWorkspace.id
-              ? {
-                  ...w,
-                  products: w.products.map((p) =>
-                    p.id === modal.editingId ? savedProduct : p,
-                  ),
-                }
-              : w,
-          ),
-        );
-      }
-    } catch (error) {
-      setProductAnalysisError(ensureError(error).message);
-    } finally {
-      setIsReanalyzingProductDraft(false);
-    }
-  }
-
-  function openVisualDnaModal(editingId?: string) {
-    setVisualDnaShowAdvanced(false);
-    setIsAnalyzingVisualDnaDraft(false);
-
-    if (editingId && activeWorkspace) {
-      const reference = activeWorkspace.visualDnaReferences.find(
-        (r) => r.id === editingId,
-      );
-      if (reference) {
-        setVisualDnaDraft({
-          url: reference.url,
-          brandName: reference.brandName,
-          weight: reference.weight,
-          lightingStyle: reference.lightingStyle,
-          compositionStyle: reference.compositionStyle,
-          backgroundStyle: reference.backgroundStyle,
-          colorTreatment: reference.colorTreatment,
-          materialTreatment: reference.materialTreatment,
-          mood: reference.mood,
-          referenceMaterialProfile: reference.referenceMaterialProfile,
-          photographyProfile: reference.photographyProfile,
-          analysis: reference.analysis,
-        });
-      }
-    } else {
-      const remaining = activeWorkspace
-        ? Math.max(0, 100 - totalVisualDnaWeight(activeWorkspace.visualDnaReferences))
-        : 100;
-      setVisualDnaDraft({
-        url: "",
-        brandName: "",
-        weight: remaining || 100,
-        ...EMPTY_VISUAL_DNA_STYLE,
-        referenceMaterialProfile: { ...EMPTY_REFERENCE_MATERIAL_PROFILE },
-        photographyProfile: { ...EMPTY_PHOTOGRAPHY_PROFILE },
-        analysis: createManualVisualAnalysis(),
-      });
-    }
-    setModal({ type: "visual-dna", editingId });
-  }
-
-  async function analyzeVisualDnaDraft() {
-    if (!visualDnaDraft.url.trim() || isAnalyzingVisualDnaDraft) return;
-
-    setIsAnalyzingVisualDnaDraft(true);
-    setVisualDnaDraft((draft) => ({
-      ...draft,
-      analysis: {
-        ...draft.analysis,
-        sourceMode: "analyzed",
-        status: "analyzing",
-      },
-    }));
-
-    try {
-      const openaiApiKey = providerSettings.openai.apiKey.trim() || undefined;
-      const result = await analyzeVisualDnaFromWebsite(
-        visualDnaDraft.url,
-        visualDnaDraft.brandName,
-        openaiApiKey,
-      );
-      setVisualDnaDraft((draft) => ({
-        ...draft,
-        ...result.style,
-        referenceMaterialProfile: result.referenceMaterialProfile,
-        photographyProfile: result.photographyProfile,
-        analysis: createAnalyzedVisualAnalysis(result.confidenceScore),
-      }));
-    } catch (error) {
-      console.log("[visual-dna] analysis error", ensureError(error));
-      setVisualDnaDraft((draft) => ({
-        ...draft,
-        analysis: {
-          sourceMode: "manual",
-          status: "failed",
-          lastAnalyzedAt: null,
-          confidenceScore: null,
-        },
-      }));
-    } finally {
-      setIsAnalyzingVisualDnaDraft(false);
-    }
-  }
-
-  function saveVisualDnaReference() {
-    if (!activeWorkspace || !visualDnaDraft.brandName.trim()) return;
-
-    const referenceData: Omit<VisualDnaReference, "id"> = {
-      url: visualDnaDraft.url.trim(),
-      brandName: visualDnaDraft.brandName.trim(),
-      weight: visualDnaDraft.weight,
-      lightingStyle: visualDnaDraft.lightingStyle.trim(),
-      compositionStyle: visualDnaDraft.compositionStyle.trim(),
-      backgroundStyle: visualDnaDraft.backgroundStyle.trim(),
-      colorTreatment: visualDnaDraft.colorTreatment.trim(),
-      materialTreatment: visualDnaDraft.materialTreatment.trim(),
-      mood: visualDnaDraft.mood.trim(),
-      referenceMaterialProfile: visualDnaDraft.referenceMaterialProfile,
-      photographyProfile: visualDnaDraft.photographyProfile,
-      analysis: visualDnaDraft.analysis,
-    };
-
-    let nextReferences: VisualDnaReference[];
-
-    if (modal.type === "visual-dna" && modal.editingId) {
-      nextReferences = activeWorkspace.visualDnaReferences.map((r) =>
-        r.id === modal.editingId ? { ...r, ...referenceData } : r,
-      );
-    } else {
-      nextReferences = [
-        ...activeWorkspace.visualDnaReferences,
-        { id: uid("vdna"), ...referenceData },
-      ];
-    }
-
-    setWorkspaces((prev) =>
-      prev.map((w) =>
-        w.id === activeWorkspace.id
-          ? { ...w, visualDnaReferences: nextReferences }
-          : w,
-      ),
-    );
-    setModal({ type: "closed" });
-  }
-
-  function deleteVisualDnaReference(referenceId: string) {
-    if (!activeWorkspace) return;
-    setWorkspaces((prev) =>
-      prev.map((w) =>
-        w.id === activeWorkspace.id
-          ? {
-              ...w,
-              visualDnaReferences: w.visualDnaReferences.filter(
-                (r) => r.id !== referenceId,
-              ),
-            }
-          : w,
-      ),
-    );
   }
 
   function openSavePresetModal() {
@@ -4092,7 +2744,7 @@ export default function Home() {
             best: ScoredGenerationAttempt,
             scoredAttempts: ScoredGenerationAttempt[],
           ): JobImage {
-            const { previousAttempts, retryCount } = partitionScoredAttempts(
+            const { previousAttempts } = partitionScoredAttempts(
               scoredAttempts,
               best,
             );
@@ -4807,272 +3459,6 @@ export default function Home() {
     return images;
   }
 
-  async function handleGenerate(e: React.FormEvent) {
-    e.preventDefault();
-    if (!mounted || !activeWorkspace || !activeProduct || !visualDnaValid) {
-      return;
-    }
-
-    if (!generationReadiness.ready) {
-      setGalleryError(
-        generationReadiness.message ??
-          "Image provider is not configured for generation.",
-      );
-      setGalleryNotice(null);
-      return;
-    }
-
-    beginGeneration();
-    setProviderQuotaStatus({});
-    setGeneratedImages([]);
-    setGalleryError(null);
-    setGalleryNotice(null);
-    setGenerationPhase("prompts");
-
-    let images: JobImage[] = [];
-    let pendingJob = createPendingGenerationJob({
-      workspace: activeWorkspace.name,
-      product: activeProduct.name,
-      productNames: [activeProduct.name],
-      creativeType: form.creativeType,
-      preset: activePresetName,
-      notes: form.notes,
-      quality: form.outputQuality,
-      aspectRatio: form.aspectRatio,
-      outputCount: form.outputCount,
-      generationMode: form.generationMode,
-      provider: form.model,
-    });
-    commitGenerationHistory(pendingJob);
-
-    try {
-      const product = {
-        name: activeProduct.name,
-        productDescription: activeProduct.productDescription,
-        materials: activeProduct.materials,
-        visualDetails: activeProduct.visualDetails,
-        themes: activeProduct.themes,
-        avoidKeywords: activeProduct.avoidKeywords,
-        productVisualDna: activeProduct.productVisualDna,
-        productMemory: activeProduct.productMemory,
-        productImages: activeProduct.productImages,
-      };
-
-      const prompts = generatePrompts({
-        workspace: {
-          name: activeWorkspace.name,
-          websiteUrl: activeWorkspace.websiteUrl,
-          brandDescription: activeWorkspace.brandDescription,
-          aestheticKeywords: activeWorkspace.aestheticKeywords,
-          avoidKeywords: activeWorkspace.avoidKeywords,
-          materials: activeWorkspace.materials,
-        },
-        product,
-        productFidelity: form.productFidelity,
-        visualDnaReferences: activeWorkspace.visualDnaReferences,
-        creativeType: form.creativeType,
-        visualDirection: form.visualDirection,
-        outputQuality: form.outputQuality,
-        aspectRatio: form.aspectRatio,
-        outputCount: form.outputCount,
-        generationMode: form.generationMode,
-        notes: form.notes,
-      });
-
-      setGeneratedPrompts(prompts);
-      setGenerationPhase("images");
-
-      let exactProductOptions:
-        | {
-            cutoutPath: string;
-            primarySourceImage: ProductImage;
-            preserveFeatures?: string[];
-          }
-        | undefined;
-      let productPhotographyOptions:
-        | {
-            productImages: ProductImage[];
-            primarySourceImage: ProductImage;
-            preserveFeatures?: string[];
-          }
-        | undefined;
-      let brandMatchOptions:
-        | {
-            referenceImageUrls: string[];
-            visualDnaReferences: VisualDnaReference[];
-          }
-        | undefined;
-      const isCampaignMode = isCampaignCreativeType(form.creativeType);
-
-      if (activeWorkspace.visualDnaReferences.length > 0) {
-        try {
-          setGalleryNotice("Preparing brand reference images for scoring…");
-          const brandContext = await prepareBrandMatchContext(
-            activeWorkspace.visualDnaReferences,
-          );
-          brandMatchOptions = {
-            referenceImageUrls: brandContext.referenceImageUrls,
-            visualDnaReferences: activeWorkspace.visualDnaReferences,
-          };
-        } catch (error) {
-          console.log(
-            "[brand match] context preparation failed",
-            ensureError(error),
-          );
-        }
-      }
-
-      if (isPreservationMode(form.productFidelity)) {
-        logExactProductDebug(product, activeProduct);
-
-        const validationError = validateExactProductRequirements({
-          productUrl: activeProduct.productUrl,
-          productImages: activeProduct.productImages,
-          productMemory: activeProduct.productMemory,
-          productVisualDna: activeProduct.productVisualDna,
-        });
-
-        if (validationError) {
-          console.log(validationError);
-          setGalleryError(
-            validationError === "Missing productImages"
-              ? `Product Preservation mode: ${PRODUCT_IMAGES_MISSING_WARNING}`
-              : `Product Preservation mode: ${validationError}. Analyze the product or upload images first.`,
-          );
-          commitGenerationHistory({ ...pendingJob, status: "failed" });
-          return;
-        }
-
-        try {
-          setGalleryNotice("Preparing product preservation asset…");
-          const exactProductAsset = await prepareExactProductAsset({
-            productUrl: activeProduct.productUrl,
-            productId: activeProduct.id,
-            productImages: activeProduct.productImages,
-            productVisualDna: activeProduct.productVisualDna,
-            exactProductAsset: activeProduct.exactProductAsset,
-          });
-
-          exactProductOptions = {
-            cutoutPath: exactProductAsset.cutoutPath,
-            primarySourceImage:
-              getPrimaryProductImage(activeProduct.productImages) ??
-              activeProduct.productImages[0],
-            preserveFeatures: activeProduct.productMemory.preserveFeatures,
-          };
-
-          setWorkspaces((prev) =>
-            prev.map((w) =>
-              w.id === activeWorkspace.id
-                ? {
-                    ...w,
-                    products: w.products.map((p) =>
-                      p.id === activeProduct.id
-                        ? { ...p, exactProductAsset }
-                        : p,
-                    ),
-                  }
-                : w,
-            ),
-          );
-          setGalleryNotice(
-            "Product Preservation: generating scene only, then compositing the unchanged product.",
-          );
-        } catch (error) {
-          setGalleryError(ensureError(error).message);
-          commitGenerationHistory({ ...pendingJob, status: "failed" });
-          return;
-        }
-      }
-
-      if (isPhotographyMode(form.productFidelity)) {
-        const validationError = validatePhotographyRequirements({
-          productImages: activeProduct.productImages,
-          productMemory: activeProduct.productMemory,
-          productVisualDna: activeProduct.productVisualDna,
-        });
-
-        if (validationError) {
-          setGalleryError(
-            validationError === "Missing productImages"
-              ? `Product Photography mode: ${PRODUCT_IMAGES_MISSING_WARNING}`
-              : `Product Photography mode: ${validationError}. Analyze the product or upload images first.`,
-          );
-          commitGenerationHistory({ ...pendingJob, status: "failed" });
-          return;
-        }
-
-        const referenceWarning = photographyReferenceWarning(
-          getSourceOfTruthImages(activeProduct.productImages).length,
-        );
-
-        productPhotographyOptions = {
-          productImages: activeProduct.productImages,
-          primarySourceImage:
-            getPrimaryProductImage(activeProduct.productImages) ??
-            activeProduct.productImages[0],
-          preserveFeatures: activeProduct.productMemory.preserveFeatures,
-        };
-
-        setGalleryNotice(
-          referenceWarning ??
-            "Product Photography: generating real photographs with reference images (no compositing).",
-        );
-      }
-
-      try {
-        images = await generateJobImages(
-          prompts,
-          form.model,
-          form.aspectRatio,
-          form.outputQuality,
-          exactProductOptions,
-          productPhotographyOptions,
-          brandMatchOptions,
-          isCampaignMode,
-        );
-        setGeneratedImages(images);
-      } catch (error) {
-        logGalleryGenerationError({ provider: form.model, index: -1 }, error);
-        const assignments = assignPromptsToProviders(prompts, form.model);
-        let bannerMessage = "Image generation failed.";
-        images = assignments.map((assignment, index) => {
-          const parsed = recordProviderFailure(assignment.provider, error);
-          if (index === 0) bannerMessage = parsed.userMessage;
-          return createProviderFailedJobImage(
-            assignment.provider,
-            assignment.prompt,
-            index + 1,
-            parsed,
-          );
-        });
-        setGalleryError(bannerMessage);
-        setGeneratedImages(images);
-      }
-
-      commitGenerationHistory({
-        ...pendingJob,
-        status: "complete",
-        prompts,
-        images,
-        outputCount: form.outputCount,
-        averageScores: computeJobAverageScores(images),
-        resultsSummary: buildLegacyResultsSummary({
-          generationType: generationModeLabel(form.generationMode),
-          outputCount: prompts.length,
-          productName: activeProduct.name,
-        }),
-      });
-    } catch (error) {
-      console.error("[generate] failed", ensureError(error));
-      setGalleryError(ensureError(error).message);
-      commitGenerationHistory({ ...pendingJob, status: "failed" });
-    } finally {
-      console.log("[generate] finished");
-      resetGenerationLock("complete");
-    }
-  }
-
   async function handleCampaignGenerate(e?: React.FormEvent) {
     e?.preventDefault();
     if (!mounted || !activeWorkspace) return;
@@ -5106,7 +3492,7 @@ export default function Home() {
 
     let referenceDna: ReferenceDna | null = null;
     let referenceBrand: CampaignReferenceBrand | null = campaignReferenceBrand;
-    let resolvedCampaignType = resolveEffectiveCampaignType(
+    const resolvedCampaignType = resolveEffectiveCampaignType(
       campaignProductGroups,
       campaignSettings,
     );
@@ -5118,7 +3504,7 @@ export default function Home() {
         ? campaignProductGroups[0]!.label
         : `${campaignProductGroups.length} products`;
 
-    let pendingJob = createPendingGenerationJob({
+    const pendingJob = createPendingGenerationJob({
       workspace: activeWorkspace.name,
       product: campaignProductLabel,
       productNames: campaignProductGroups.map((group) => group.label),
@@ -5551,11 +3937,6 @@ export default function Home() {
       productName: activeJob.product,
     });
   }, [activeJob]);
-
-  const qualityHelper =
-    form.outputQuality === "2k"
-      ? "Faster generation for web and social."
-      : "Maximum detail for products and print.";
 
   return (
     <div className="min-h-full bg-background">
@@ -6037,315 +4418,7 @@ export default function Home() {
         </Modal>
       )}
 
-      {/* Product Asset Manager */}
-      {modal.type === "product-assets" && activeWorkspace && (() => {
-        const assetProduct = activeWorkspace.products.find(
-          (product) => product.id === modal.productId,
-        );
-        if (!assetProduct) return null;
 
-        return (
-          <Modal
-            title="Product Asset Manager"
-            subtitle={`Manage source-of-truth images for ${assetProduct.name}.`}
-            wide
-            onClose={() => setModal({ type: "closed" })}
-          >
-            <ProductAssetManager
-              productName={assetProduct.name}
-              productImages={assetDraft}
-              confidence={
-                assetProduct.productMemory.confidence ||
-                assetProduct.analysis.confidenceScore
-              }
-              lastAnalyzed={
-                assetProduct.lastAnalyzed ||
-                (assetProduct.analysis.lastAnalyzedAt
-                  ? new Date(assetProduct.analysis.lastAnalyzedAt).toISOString()
-                  : "")
-              }
-              isReanalyzing={isReanalyzingAssets}
-              onImagesChange={setAssetDraft}
-              onReanalyze={reanalyzeProductAssets}
-              showExtractionDiagnostics={developerModeEnabled}
-              analysisDiagnostics={assetProduct.analysisDiagnostics}
-            />
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setModal({ type: "closed" })}
-                className="rounded-xl px-4 py-2.5 text-[13px] font-medium text-muted transition-colors hover:text-foreground"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={saveProductAssets}
-                disabled={isReanalyzingAssets}
-                className="rounded-xl bg-accent px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-40"
-              >
-                Save Assets
-              </button>
-            </div>
-          </Modal>
-        );
-      })()}
-
-      {/* Product Modal */}
-      {modal.type === "product" && (
-        <Modal
-          title={modal.editingId ? "Edit Product" : "Add Product"}
-          subtitle="Paste a product URL to scrape gallery images and analyze Product Visual DNA with GPT-4.1 Vision."
-          wide
-          onClose={() => setModal({ type: "closed" })}
-        >
-          <div className="space-y-6">
-            <div className="rounded-xl border-2 border-accent/30 bg-accent/5 p-5">
-              <FieldLabel hint="Paste the live product page URL. Scraping fails on redirect or landing pages — upload images manually if needed.">
-                Product URL
-              </FieldLabel>
-              <TextInput
-                value={productDraft.productUrl}
-                onChange={(v) =>
-                  setProductDraft((d) => ({ ...d, productUrl: v }))
-                }
-                placeholder="https://yourbrand.com/products/example"
-                type="url"
-              />
-              <p className="mt-2 text-[12px] leading-relaxed text-secondary">
-                Required for URL scraping and vision re-analysis. Use the live
-                product page, not a redirect or marketing landing page.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <button
-                type="button"
-                onClick={analyzeProductDraft}
-                disabled={
-                  isAnalyzingProductDraft || !productDraft.productUrl.trim()
-                }
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-[14px] font-semibold text-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {isAnalyzingProductDraft ? (
-                  <>
-                    <Spinner />
-                    Analyzing product…
-                  </>
-                ) : (
-                  <>
-                    <ScanIcon />
-                    Analyze Product
-                  </>
-                )}
-              </button>
-              <p className="mt-3 text-[13px] text-secondary">
-                {isAnalyzingProductDraft
-                  ? "Scraping gallery images, downloading assets, and building Product Memory…"
-                  : productAnalysisSummary(productDraft.analysis, productDraft)}
-              </p>
-              {productDraft.analysis.status === "failed" && productAnalysisError && (
-                <p className="mt-2 whitespace-pre-wrap break-words text-[13px] text-red-400">
-                  {productAnalysisError}
-                </p>
-              )}
-              {(() => {
-                const status = productMemoryStatus(productDraft);
-                if (
-                  !status.imagesDownloaded &&
-                  !status.visualDnaAnalyzed &&
-                  !status.memoryCreated
-                ) {
-                  return null;
-                }
-                return (
-                  <div className="mt-4 space-y-3 rounded-xl border border-border/80 bg-surface/30 px-5 py-4">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.1em] text-secondary/60">
-                      Product Memory
-                    </p>
-                    <ProductMemoryChecklist
-                      items={[
-                        {
-                          done: status.imagesDownloaded,
-                          label:
-                            productDraft.productImages.length > 0
-                              ? `Images downloaded (${productDraft.productImages.length})`
-                              : "Images downloaded",
-                        },
-                        {
-                          done: status.visualDnaAnalyzed,
-                          label: "Visual DNA analyzed",
-                        },
-                        {
-                          done: status.memoryCreated,
-                          label: "Product Memory created",
-                        },
-                      ]}
-                    />
-                  </div>
-                );
-              })()}
-              {productDraft.productImages.length > 0 && (
-                <div className="mt-4">
-                  <ProductAssetManager
-                    productName={productDraft.name || "Product"}
-                    productImages={productDraft.productImages}
-                    confidence={
-                      productDraft.productMemory.confidence ||
-                      productDraft.analysis.confidenceScore
-                    }
-                    lastAnalyzed={productDraft.lastAnalyzed}
-                    isReanalyzing={isReanalyzingProductDraft}
-                    onImagesChange={(images) =>
-                      persistProductDraftImages(images, {
-                        resetExactProductAsset: true,
-                      })
-                    }
-                    onReanalyze={reanalyzeProductDraft}
-                    showExtractionDiagnostics={developerModeEnabled}
-                    analysisDiagnostics={productDraft.analysisDiagnostics}
-                  />
-                </div>
-              )}
-
-              <div className="mt-4 rounded-xl border border-dashed border-border bg-card p-4">
-                <p className="text-[13px] font-medium text-foreground">
-                  Manual Product Image Upload
-                </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-muted">
-                  Use this when URL scraping returns no gallery images. Uploaded
-                  images are saved locally and can be used for Exact Product.
-                </p>
-                <input
-                  ref={productImageUploadInputRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  multiple
-                  className="hidden"
-                  onChange={(event) =>
-                    void handleProductImageUpload(event.target.files)
-                  }
-                />
-                <button
-                  type="button"
-                  onClick={() => productImageUploadInputRef.current?.click()}
-                  disabled={isUploadingProductImages || isAnalyzingProductDraft}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-[13px] font-semibold text-secondary transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  {isUploadingProductImages ? (
-                    <>
-                      <Spinner />
-                      Uploading images…
-                    </>
-                  ) : (
-                    "Upload Product Images"
-                  )}
-                </button>
-              </div>
-              {hasProductVisualDna(productDraft.productVisualDna) && (
-                <div className="mt-4 space-y-3 rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-4">
-                  <p className="text-[13px] font-medium text-emerald-300">
-                    Product Visual DNA
-                  </p>
-                  {PRODUCT_VISUAL_DNA_FIELDS.map(({ key, label }) => {
-                    const value = productDraft.productVisualDna[key].trim();
-                    if (!value) return null;
-                    return (
-                      <p
-                        key={key}
-                        className="text-[13px] leading-relaxed text-secondary"
-                      >
-                        <span className="font-medium text-foreground">
-                          {label}
-                        </span>
-                        {" · "}
-                        {value}
-                      </p>
-                    );
-                  })}
-                </div>
-              )}
-              {productDraft.analysis.lastAnalyzedAt &&
-                productDraft.analysis.status === "complete" && (
-                  <p className="mt-1 text-[12px] text-muted">
-                    Last analyzed{" "}
-                    {formatProductAnalysisDate(
-                      productDraft.analysis.lastAnalyzedAt,
-                    )}
-                    {productDraft.analysis.confidenceScore !== null &&
-                      ` · ${productDraft.analysis.confidenceScore}% confidence`}
-                  </p>
-                )}
-            </div>
-
-            <div className="border-t border-divider pt-4">
-              <button
-                type="button"
-                onClick={() => setProductShowAdvanced((current) => !current)}
-                className="flex w-full items-center justify-between gap-3 rounded-lg px-1 py-2 text-left transition-colors hover:bg-hover"
-              >
-                <span className="text-[14px] font-medium text-secondary">
-                  Show Advanced Attributes
-                </span>
-                <ChevronToggle open={productShowAdvanced} />
-              </button>
-
-              {productShowAdvanced && (
-                <div className="mt-4 space-y-4">
-                  <p className="text-[13px] text-muted">
-                    Override analyzed values or enter product details manually.
-                  </p>
-                  {PRODUCT_ADVANCED_FIELDS.map((field) => (
-                    <div key={field.key}>
-                      <FieldLabel hint={field.hint}>{field.label}</FieldLabel>
-                      {field.multiline ? (
-                        <TextArea
-                          value={productDraft[field.key]}
-                          onChange={(v) =>
-                            setProductDraft((d) => ({ ...d, [field.key]: v }))
-                          }
-                          placeholder={field.placeholder}
-                          rows={3}
-                        />
-                      ) : (
-                        <TextInput
-                          value={productDraft[field.key]}
-                          onChange={(v) =>
-                            setProductDraft((d) => ({ ...d, [field.key]: v }))
-                          }
-                          placeholder={field.placeholder}
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="mt-6 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setModal({ type: "closed" })}
-              className="rounded-xl px-4 py-2.5 text-[13px] font-medium text-muted transition-colors hover:text-foreground"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={saveProduct}
-              disabled={
-                !productDraft.name.trim() ||
-                isAnalyzingProductDraft ||
-                isUploadingProductImages ||
-                isReanalyzingProductDraft
-              }
-              className="rounded-xl bg-accent px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-accent-hover disabled:opacity-40"
-            >
-              {modal.editingId ? "Save Changes" : "Add Product"}
-            </button>
-          </div>
-        </Modal>
-      )}
 
       {/* Preset Modal */}
       {modal.type === "preset" && (
@@ -6462,190 +4535,6 @@ export default function Home() {
         </Modal>
       )}
 
-      {/* Visual DNA Modal */}
-      {modal.type === "visual-dna" && (
-        <Modal
-          title={modal.editingId ? "Edit Reference" : "Add Reference"}
-          subtitle="Enter brand name, website URL, and weight — then analyze to extract visual style."
-          wide
-          onClose={() => setModal({ type: "closed" })}
-        >
-          <div className="space-y-6">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <FieldLabel>Brand Name</FieldLabel>
-                <TextInput
-                  value={visualDnaDraft.brandName}
-                  onChange={(v) =>
-                    setVisualDnaDraft((d) => ({ ...d, brandName: v }))
-                  }
-                  placeholder="Brand name"
-                />
-              </div>
-              <div>
-                <FieldLabel>Website URL</FieldLabel>
-                <TextInput
-                  value={visualDnaDraft.url}
-                  onChange={(v) =>
-                    setVisualDnaDraft((d) => ({ ...d, url: v }))
-                  }
-                  placeholder="https://yourbrand.com"
-                  type="url"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="mb-2 flex items-baseline justify-between">
-                <FieldLabel>Weight</FieldLabel>
-                <span className="text-[14px] font-semibold tabular-nums text-accent">
-                  {visualDnaDraft.weight}%
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={visualDnaDraft.weight}
-                onChange={(e) =>
-                  setVisualDnaDraft((d) => ({
-                    ...d,
-                    weight: Number(e.target.value),
-                  }))
-                }
-                className="h-1.5 w-full cursor-pointer rounded-full"
-              />
-              <p
-                className={`mt-2 text-[13px] ${
-                  projectedVisualDnaTotal === 100
-                    ? "text-accent"
-                    : "text-amber-400"
-                }`}
-              >
-                Total weight after save: {projectedVisualDnaTotal}% / 100%
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <button
-                type="button"
-                onClick={analyzeVisualDnaDraft}
-                disabled={
-                  isAnalyzingVisualDnaDraft ||
-                  !visualDnaDraft.url.trim() ||
-                  !visualDnaDraft.brandName.trim()
-                }
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-[14px] font-semibold text-foreground transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                {isAnalyzingVisualDnaDraft ? (
-                  <>
-                    <Spinner />
-                    Analyzing website…
-                  </>
-                ) : (
-                  <>
-                    <ScanIcon />
-                    Analyze Website
-                  </>
-                )}
-              </button>
-              <p className="mt-3 text-[13px] text-secondary">
-                {isAnalyzingVisualDnaDraft
-                  ? "Scraping reference images and analyzing brand aesthetic, object photography, and material lighting with GPT-4.1 Vision…"
-                  : hasVisualDnaStyleAttributes(visualDnaDraft)
-                    ? visualDnaAnalysisSummary({
-                        ...visualDnaDraft,
-                        id: "draft",
-                      })
-                    : "Automatically fills style attributes from the website."}
-              </p>
-              {visualDnaDraft.analysis.lastAnalyzedAt &&
-                visualDnaDraft.analysis.status === "complete" && (
-                  <>
-                    <p className="mt-1 text-[12px] text-muted">
-                      Last analyzed{" "}
-                      {formatAnalysisDate(visualDnaDraft.analysis.lastAnalyzedAt)}
-                    </p>
-                    {buildReferenceMaterialProfileSummary(
-                      visualDnaDraft.referenceMaterialProfile,
-                    ) && (
-                      <p className="mt-2 text-[13px] text-secondary">
-                        Materials:{" "}
-                        {buildReferenceMaterialProfileSummary(
-                          visualDnaDraft.referenceMaterialProfile,
-                        )}
-                      </p>
-                    )}
-                    {formatPhotographyProfileSummary(
-                      visualDnaDraft.photographyProfile,
-                    ) && (
-                      <p className="mt-1 text-[13px] text-secondary">
-                        Photography:{" "}
-                        {formatPhotographyProfileSummary(
-                          visualDnaDraft.photographyProfile,
-                        )}
-                      </p>
-                    )}
-                  </>
-                )}
-            </div>
-
-            <div className="border-t border-divider pt-4">
-              <button
-                type="button"
-                onClick={() => setVisualDnaShowAdvanced((current) => !current)}
-                className="flex w-full items-center justify-between gap-3 rounded-lg px-1 py-2 text-left transition-colors hover:bg-hover"
-              >
-                <span className="text-[14px] font-medium text-secondary">
-                  Show Advanced Attributes
-                </span>
-                <ChevronToggle open={visualDnaShowAdvanced} />
-              </button>
-
-              {visualDnaShowAdvanced && (
-                <div className="mt-4 space-y-4">
-                  <p className="text-[13px] text-muted">
-                    Override analyzed values or enter style attributes manually.
-                  </p>
-                  {VISUAL_DNA_STYLE_FIELDS.map((field) => (
-                    <div key={field.key}>
-                      <FieldLabel>{field.label}</FieldLabel>
-                      <TextInput
-                        value={visualDnaDraft[field.key]}
-                        onChange={(v) =>
-                          setVisualDnaDraft((d) => ({ ...d, [field.key]: v }))
-                        }
-                        placeholder={field.placeholder}
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="mt-6 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setModal({ type: "closed" })}
-              className="rounded-xl px-4 py-2.5 text-[13px] font-medium text-muted transition-colors hover:text-foreground"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={saveVisualDnaReference}
-              disabled={
-                !visualDnaDraft.brandName.trim() ||
-                isAnalyzingVisualDnaDraft
-              }
-              className="rounded-xl bg-accent px-5 py-2.5 text-[13px] font-semibold text-foreground transition-colors hover:bg-accent-hover disabled:opacity-40"
-            >
-              {modal.editingId ? "Save Changes" : "Add Reference"}
-            </button>
-          </div>
-        </Modal>
-      )}
 
       {modal.type === "settings" && (
         <Modal
@@ -6749,20 +4638,6 @@ function TrashIcon() {
   );
 }
 
-function ScanIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
-      <path
-        d="M2 5V2.5A.5.5 0 01.5 2H2m10 0h1.5a.5.5 0 01.5.5V5M2 9v2.5a.5.5 0 00.5.5H2m10 0h1.5a.5.5 0 00.5-.5V9"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-      <circle cx="7" cy="7" r="2" stroke="currentColor" strokeWidth="1.25" />
-    </svg>
-  );
-}
-
 function HeartIcon({ filled }: { filled: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
@@ -6785,19 +4660,6 @@ function DownloadIcon() {
         stroke="currentColor"
         strokeWidth="1.25"
         strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-function SparkIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
-      <path
-        d="M9 2l1.2 4.8L15 9l-4.8 1.2L9 15l-1.2-4.8L3 9l4.8-1.2L9 2z"
-        stroke="currentColor"
-        strokeWidth="1.5"
         strokeLinejoin="round"
       />
     </svg>

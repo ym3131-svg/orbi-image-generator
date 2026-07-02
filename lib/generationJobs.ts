@@ -471,11 +471,6 @@ export function saveGenerationHistory(job: GenerationJob): GenerationJob[] {
   return jobs;
 }
 
-/** @deprecated Use saveGenerationHistory */
-export function addGenerationJob(job: GenerationJob): GenerationJob[] {
-  return saveGenerationHistory(job);
-}
-
 export function updateGenerationJobs(
   updater: (jobs: GenerationJob[]) => GenerationJob[],
 ): GenerationJob[] {
