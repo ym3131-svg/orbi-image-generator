@@ -41,12 +41,5 @@ export function isFlexibleMode(fidelity: ProductFidelity | undefined): boolean {
   return (fidelity ?? DEFAULT_PRODUCT_FIDELITY) === "flexible";
 }
 
-/** @deprecated Use isPreservationMode */
-export function isExactProductMode(
-  fidelity: ProductFidelity | undefined,
-): boolean {
-  return isPreservationMode(fidelity);
-}
-
 export const PRODUCT_FIDELITY_FIELD_HINT =
   "Product Photography generates real photos from reference images. Product Preservation composites an unchanged cutout. Flexible allows more creative variation.";

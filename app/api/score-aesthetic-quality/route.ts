@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { ensureError } from "@/lib/ensureError";
 import { scoreAestheticQualityWithVision } from "@/lib/aestheticQualityScore.server";
 import {
@@ -38,6 +39,9 @@ function resolveStrategy(body: ScoreAestheticQualityRequest): CampaignPromptStra
 }
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as ScoreAestheticQualityRequest;
     const {

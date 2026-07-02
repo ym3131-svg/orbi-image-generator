@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { analyzeProductGroups } from "@/lib/productGroupDetection";
 import type { ProductDetectionMode } from "@/lib/campaignGeneration";
 import type { ProductImage } from "@/lib/productMemory";
@@ -16,6 +17,9 @@ export type AnalyzeProductGroupsRequest = {
 };
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as AnalyzeProductGroupsRequest;
     const images = Array.isArray(body.images) ? body.images : [];

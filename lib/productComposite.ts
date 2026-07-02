@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { getImageStorage } from "@/lib/imageStorage.server";
 
 async function loadSceneBuffer(sceneSrc: string): Promise<Buffer> {
   if (sceneSrc.startsWith("data:")) {
@@ -27,10 +28,13 @@ export async function compositeExactProduct(
 ): Promise<string> {
   const sharp = (await import("sharp")).default;
   const sceneBuffer = await loadSceneBuffer(sceneSrc);
-  const cutoutAbsolutePath = cutoutPath.startsWith("/")
-    ? `${cwd}/public${cutoutPath}`
-    : cutoutPath;
-  const cutoutBuffer = await readFile(cutoutAbsolutePath);
+  const cutoutBuffer = cutoutPath.startsWith("/")
+    ? await getImageStorage(cwd).read(cutoutPath)
+    : await readFile(cutoutPath);
+
+  if (!cutoutBuffer) {
+    throw new Error(`Exact product cutout not found: ${cutoutPath}`);
+  }
 
   const sceneMeta = await sharp(sceneBuffer).metadata();
   const width = sceneMeta.width ?? 1024;

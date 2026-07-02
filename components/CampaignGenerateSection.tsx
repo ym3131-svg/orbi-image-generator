@@ -21,7 +21,6 @@ import {
   type CampaignProviderPreference,
   type ProductDetectionMode,
   buildCampaignGenerationPlan,
-  totalCampaignOutputs,
   resolveEffectiveCampaignType,
 } from "@/lib/campaignGeneration";
 import type { ProductGroup } from "@/lib/productGroups";

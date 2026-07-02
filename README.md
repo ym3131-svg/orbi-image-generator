@@ -82,6 +82,22 @@ This app can be deployed on [Vercel](https://vercel.com) or any Node.js host tha
 
 Set `OPENAI_API_KEY` and/or `GEMINI_API_KEY` as environment variables in your hosting provider. Do not commit `.env.local`.
 
+### Protecting a public deployment
+
+API routes fall back to server environment keys, so a publicly reachable deployment should set `ORBI_API_ACCESS_TOKEN`:
+
+```bash
+ORBI_API_ACCESS_TOKEN=some-long-random-string
+```
+
+When set, every API request must carry the token. Unlock a browser once by visiting:
+
+```
+https://your-deployment.example.com/api/unlock?token=some-long-random-string
+```
+
+This stores an HTTP-only cookie; the app then works normally in that browser. Without the token configured (local development), browser requests are restricted to same-origin and behavior is unchanged.
+
 ## Sharing with collaborators
 
 1. Invite them as collaborators on the GitHub repo (private repos), or share the public repo URL.

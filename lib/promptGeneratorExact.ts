@@ -1,7 +1,5 @@
 import type { AspectRatio } from "@/lib/promptGenerator";
 import type { PromptGeneratorInput } from "@/lib/promptGenerator";
-import { isPreservationMode } from "@/lib/productFidelity";
-import type { ProductFidelity } from "@/lib/productMemory";
 import { extractVisualDnaCues } from "@/lib/visualDna";
 import {
   buildObjectPhotographyProfilePrompt,
@@ -41,12 +39,6 @@ const SCENE_ONLY_ENVIRONMENTS = [
   "surrounded by soft shadow gradients with no visible horizon",
   "against a textured plaster wall in soft neutral tones",
 ];
-
-export function isExactProductMode(
-  fidelity: ProductFidelity | undefined,
-): boolean {
-  return isPreservationMode(fidelity);
-}
 
 function ensureSentence(text: string): string {
   const trimmed = text.trim().replace(/\.$/, "");

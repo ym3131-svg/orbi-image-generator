@@ -218,6 +218,18 @@ export type AnalysisPersistMeta = {
   imageCount: number;
 };
 
+export function stripWorkspaceForStorage(
+  workspace: StoredWorkspace,
+): StoredWorkspace {
+  return {
+    ...workspace,
+    products: workspace.products.map((product) => ({
+      ...product,
+      analysisDiagnostics: undefined,
+    })),
+  };
+}
+
 export function persistWorkspaces(
   workspaces: StoredWorkspace[],
   options?: { analysisProduct?: AnalysisPersistMeta },
@@ -232,7 +244,24 @@ export function persistWorkspaces(
     );
   }
 
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(workspaces));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(workspaces));
+    return;
+  } catch (error) {
+    console.warn(
+      "[workspaces] full persist failed, retrying without analysis diagnostics",
+      error,
+    );
+  }
+
+  try {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(workspaces.map(stripWorkspaceForStorage)),
+    );
+  } catch (error) {
+    console.error("[workspaces] persist failed", error);
+  }
 }
 
 export function getStoredProductImageCount(

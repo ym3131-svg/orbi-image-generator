@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { ensureError } from "@/lib/ensureError";
 import { getSourceOfTruthImages } from "@/lib/productImageAssets";
 import type { ProductImage } from "@/lib/productMemory";
@@ -18,6 +19,9 @@ function resolveOpenAiKey(clientKey?: string): string | null {
 }
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as ReanalyzeProductRequest;
     const { productUrl, productImages, openaiApiKey } = body;

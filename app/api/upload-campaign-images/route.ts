@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { ensureError } from "@/lib/ensureError";
 import { finalizeProductImages } from "@/lib/productImageAssets";
 import { inferUploadRole } from "@/lib/productImageUpload";
@@ -8,8 +9,7 @@ import {
 } from "@/lib/creativeReferences";
 import { MAX_CAMPAIGN_PRODUCT_IMAGES } from "@/lib/campaignGeneration";
 import { MAX_CREATIVE_REFERENCES } from "@/lib/creativeReferences";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { getImageStorage } from "@/lib/imageStorage.server";
 import { NextResponse } from "next/server";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -36,6 +36,9 @@ function slugFromSessionId(sessionId: string): string {
 }
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const formData = await request.formData();
     const kind = String(formData.get("kind") ?? "products").trim();
@@ -55,9 +58,7 @@ export async function POST(request: Request) {
     const slug = slugFromSessionId(sessionId);
     const folderName =
       kind === "creative-references" ? "creative-references" : "products";
-    const folder = path.join(process.cwd(), "public", folderName, slug);
-    await mkdir(folder, { recursive: true });
-
+    const storage = getImageStorage();
     const startIndex = Number.isFinite(existingCount)
       ? Math.max(0, existingCount)
       : 0;
@@ -81,10 +82,11 @@ export async function POST(request: Request) {
 
       const extension = extensionFromMimeType(file.type, file.name);
       const filename = `upload-${index + 1}.${extension}`;
-      const absolutePath = path.join(folder, filename);
-      await writeFile(absolutePath, buffer);
-
-      const localPath = `/${folderName}/${slug}/${filename}`;
+      const localPath = await storage.save(
+        `${folderName}/${slug}`,
+        filename,
+        buffer,
+      );
       const isFirstOverall = startIndex === 0 && offset === 0;
 
       if (kind === "creative-references") {

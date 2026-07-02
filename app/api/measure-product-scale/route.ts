@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { ensureError } from "@/lib/ensureError";
 import { measureProductOccupancyWithVision } from "@/lib/productScaleMatch";
 import { NextResponse } from "next/server";
@@ -14,6 +15,9 @@ function resolveOpenAiKey(clientKey?: string): string | null {
 }
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as MeasureProductScaleRequest;
     const { imageDataUrl, openaiApiKey } = body;

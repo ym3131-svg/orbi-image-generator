@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { probeGeminiImageQuota } from "@/lib/geminiDiagnosticsProbe";
 import type { GeminiProviderDiagnostics } from "@/lib/geminiProviderDiagnostics";
 import {
@@ -12,6 +13,9 @@ export type GeminiDiagnosticsRequest = {
 };
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as GeminiDiagnosticsRequest;
     const apiKey = body.apiKey?.trim();

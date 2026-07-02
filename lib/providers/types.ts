@@ -31,12 +31,6 @@ export interface ImageProvider {
   generateImages(input: GenerateImagesInput): Promise<ImageResult[]>;
 }
 
-export type ProviderCredentials = {
-  openaiApiKey?: string;
-  geminiApiKey?: string;
-  geminiModelName?: string;
-};
-
 function createImageId(provider: ProviderName): string {
   return `${provider}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -63,28 +57,6 @@ export function createImageResult(
   };
 }
 
-export function modelRequiresOpenAi(model: ModelChoice): boolean {
-  return model === "openai" || model === "both";
-}
-
-export function modelRequiresGemini(model: ModelChoice): boolean {
-  return model === "gemini" || model === "both";
-}
-
-export function getMissingProviderKeys(
-  model: ModelChoice,
-  credentials: ProviderCredentials,
-): ProviderName[] {
-  const missing: ProviderName[] = [];
-  if (modelRequiresOpenAi(model) && !credentials.openaiApiKey?.trim()) {
-    missing.push("openai");
-  }
-  if (modelRequiresGemini(model) && !credentials.geminiApiKey?.trim()) {
-    missing.push("gemini");
-  }
-  return missing;
-}
-
 export function assignPromptsToProviders(
   prompts: string[],
   model: ModelChoice,
@@ -102,14 +74,4 @@ export function assignPromptsToProviders(
     provider: index < half ? "openai" : "gemini",
     prompt,
   }));
-}
-
-export function getProviderSplit(
-  count: number,
-  model: ModelChoice,
-): { openai: number; gemini: number } | null {
-  if (model !== "both") return null;
-
-  const half = count / 2;
-  return { openai: half, gemini: half };
 }

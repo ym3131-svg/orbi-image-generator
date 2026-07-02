@@ -1,32 +1,19 @@
-import { readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { ProductImage } from "@/lib/productMemory";
 import type { RankedProductImage } from "@/lib/productImageRanking";
+import {
+  getImageStorage,
+  imageExtensionFromContentType,
+  mimeTypeFromExtension,
+} from "@/lib/imageStorage.server";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-
-function extensionFromContentType(contentType: string | null, url: string): string {
-  if (contentType?.includes("png")) return "png";
-  if (contentType?.includes("webp")) return "webp";
-  if (contentType?.includes("gif")) return "gif";
-  if (contentType?.includes("jpeg") || contentType?.includes("jpg")) {
-    return "jpg";
-  }
-
-  const lower = url.toLowerCase();
-  if (lower.includes(".png")) return "png";
-  if (lower.includes(".webp")) return "webp";
-  if (lower.includes(".gif")) return "gif";
-  return "jpg";
-}
 
 export async function downloadProductImages(
   productSlug: string,
   rankedImages: RankedProductImage[],
 ): Promise<ProductImage[]> {
-  const folder = path.join(process.cwd(), "public", "products", productSlug);
-  await mkdir(folder, { recursive: true });
-
+  const storage = getImageStorage();
   const saved: ProductImage[] = [];
 
   console.log("[acquire] download start", {
@@ -66,18 +53,21 @@ export async function downloadProductImages(
         continue;
       }
 
-      const extension = extensionFromContentType(
+      const extension = imageExtensionFromContentType(
         response.headers.get("content-type"),
         image.url,
       );
       const filename = `image-${index + 1}.${extension}`;
-      const absolutePath = path.join(folder, filename);
-      await writeFile(absolutePath, buffer);
+      const localPath = await storage.save(
+        `products/${productSlug}`,
+        filename,
+        buffer,
+      );
 
       saved.push({
         id: `pimg-${productSlug}-${index + 1}`,
         url: image.url,
-        localPath: `/products/${productSlug}/${filename}`,
+        localPath,
         score: image.score,
         role: image.role,
         enabled: true,
@@ -85,7 +75,7 @@ export async function downloadProductImages(
       });
       console.log("[acquire] download saved", {
         url: image.url,
-        localPath: `/products/${productSlug}/${filename}`,
+        localPath,
         index,
       });
     } catch (error) {
@@ -108,24 +98,9 @@ export async function downloadProductImages(
 }
 
 export async function readLocalImageAsDataUrl(localPath: string): Promise<string | null> {
-  try {
-    const absolutePath = path.join(
-      process.cwd(),
-      "public",
-      localPath.replace(/^\//, ""),
-    );
-    const buffer = await readFile(absolutePath);
-    const extension = path.extname(absolutePath).slice(1).toLowerCase();
-    const mimeType =
-      extension === "png"
-        ? "image/png"
-        : extension === "webp"
-          ? "image/webp"
-          : extension === "gif"
-            ? "image/gif"
-            : "image/jpeg";
-    return `data:${mimeType};base64,${buffer.toString("base64")}`;
-  } catch {
-    return null;
-  }
+  const buffer = await getImageStorage().read(localPath);
+  if (!buffer) return null;
+
+  const extension = path.extname(localPath).slice(1);
+  return `data:${mimeTypeFromExtension(extension)};base64,${buffer.toString("base64")}`;
 }

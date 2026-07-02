@@ -28,10 +28,7 @@ export const EMPTY_PRODUCT_MEMORY: ProductMemory = {
   analyzedAt: 0,
 };
 
-import {
-  finalizeProductImages,
-  getSourceOfTruthImages,
-} from "@/lib/productImageAssets";
+import { finalizeProductImages } from "@/lib/productImageAssets";
 
 export function productSlugFromUrl(productUrl: string, fallback = "product"): string {
   try {
