@@ -441,6 +441,28 @@ function upsertGenerationJob(
     .slice(0, MAX_JOBS);
 }
 
+/**
+ * Marks jobs stuck in "generating" as failed and returns the recovered list.
+ * Intended for app mount: generation cannot survive a reload, so any job
+ * still "generating" in storage was interrupted.
+ */
+export function recoverStrandedGenerationJobs(): GenerationJob[] {
+  const jobs = loadGenerationJobs();
+  const stranded = jobs.filter(isJobGenerating);
+  if (stranded.length === 0) return jobs;
+
+  console.warn(
+    "[history] marking interrupted generations as failed",
+    stranded.map((job) => job.id),
+  );
+
+  const recovered = jobs.map((job) =>
+    isJobGenerating(job) ? { ...job, status: "failed" as const } : job,
+  );
+  safePersistGenerationJobs(recovered);
+  return recovered;
+}
+
 export function saveGenerationHistory(job: GenerationJob): GenerationJob[] {
   const normalized = normalizeJob(job);
   const jobs = upsertGenerationJob(loadGenerationJobs(), normalized);

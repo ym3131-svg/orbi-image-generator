@@ -5,7 +5,7 @@ import {
   createPendingGenerationJob,
   formatJobTimestamp,
   isJobGenerating,
-  loadGenerationJobs,
+  recoverStrandedGenerationJobs,
   resolveJobAverageScores,
   saveGenerationHistory,
   toggleJobImageFavorite,
@@ -2726,7 +2726,7 @@ export default function Home() {
   useEffect(() => {
     const storedWorkspaces = loadWorkspaces(INITIAL_WORKSPACES);
     setWorkspaces(storedWorkspaces);
-    setGenerationJobs(loadGenerationJobs());
+    setGenerationJobs(recoverStrandedGenerationJobs());
     setProviderSettings(loadProviderSettings());
     setDeveloperModeEnabledState(loadDeveloperModeEnabled());
     setForm((prev) => {
