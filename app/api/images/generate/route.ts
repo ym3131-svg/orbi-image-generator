@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import {
   generateImagesWithModel,
   getMissingProviderKeys,
@@ -31,6 +32,9 @@ export type GenerateImagesRequest = {
 };
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as GenerateImagesRequest;
     const {

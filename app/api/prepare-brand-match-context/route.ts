@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { ensureError } from "@/lib/ensureError";
 import { rankReferenceImages } from "@/lib/referenceImageRanking";
 import { scrapeReferenceWebsite } from "@/lib/referenceWebsiteScraper";
@@ -9,6 +10,9 @@ export type PrepareBrandMatchContextRequest = {
 };
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as PrepareBrandMatchContextRequest;
     const references = Array.isArray(body.visualDnaReferences)

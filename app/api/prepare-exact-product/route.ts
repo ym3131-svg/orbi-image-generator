@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { ensureError } from "@/lib/ensureError";
@@ -30,6 +31,9 @@ export type PrepareExactProductRequest = {
 };
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as PrepareExactProductRequest;
     const { productUrl, productId, productImages, productVisualDna, exactProductAsset } =

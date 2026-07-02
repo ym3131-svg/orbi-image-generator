@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { ensureError } from "@/lib/ensureError";
 import { finalizeProductImages } from "@/lib/productImageAssets";
 import { inferUploadRole } from "@/lib/productImageUpload";
@@ -36,6 +37,9 @@ function slugFromSessionId(sessionId: string): string {
 }
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const formData = await request.formData();
     const kind = String(formData.get("kind") ?? "products").trim();

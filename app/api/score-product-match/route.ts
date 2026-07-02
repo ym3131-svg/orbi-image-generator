@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { ensureError } from "@/lib/ensureError";
 import {
   normalizeProductMatchScore,
@@ -31,6 +32,9 @@ function resolveOpenAiKey(clientKey?: string): string | null {
 }
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as ScoreProductMatchRequest;
     const {

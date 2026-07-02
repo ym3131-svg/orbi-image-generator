@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { runGeminiQuickTest } from "@/lib/geminiQuickTest";
 import {
   GEMINI_MODEL_REQUIRED_MESSAGE,
@@ -11,6 +12,9 @@ export type GeminiQuickTestRequest = {
 };
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as GeminiQuickTestRequest;
     const apiKey = body.apiKey?.trim();

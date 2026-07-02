@@ -1,9 +1,13 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { NextResponse } from "next/server";
 import { DEFAULT_OPENAI_MODEL } from "@/lib/providerSettings";
 import { buildOpenAiHealth } from "@/lib/providerHealth";
 import { EMPTY_PROVIDER_SETTINGS } from "@/lib/providerSettings";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   const openAiEnvConfigured = Boolean(process.env.OPENAI_API_KEY?.trim());
   const openAiHealth = buildOpenAiHealth({
     settings: {

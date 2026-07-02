@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { NextResponse } from "next/server";
 
 import { ensureError } from "@/lib/ensureError";
@@ -18,6 +19,9 @@ export type AnalyzeVisualDnaRequest = {
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   try {
     const body = (await request.json()) as AnalyzeVisualDnaRequest;
     const { websiteUrl, brandName, openaiApiKey, geminiApiKey } = body;

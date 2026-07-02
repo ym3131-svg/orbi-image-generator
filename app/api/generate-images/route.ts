@@ -1,3 +1,4 @@
+import { requireApiAuth } from "@/lib/apiAuth.server";
 import { createGeminiProvider } from "@/lib/providers/gemini";
 import { createOpenAIProvider } from "@/lib/providers/openai";
 import type { ProviderName } from "@/lib/providers/types";
@@ -64,6 +65,9 @@ function resolveGeminiKey(clientKey?: string): string | null {
 }
 
 export async function POST(request: Request) {
+  const authError = requireApiAuth(request);
+  if (authError) return authError;
+
   let activeProvider: ProviderName = "openai";
 
   try {
@@ -151,8 +155,6 @@ export async function POST(request: Request) {
       provider === "openai"
         ? prompts.slice(0, OPENAI_IMAGE_LIMIT)
         : prompts;
-
-    console.log("Incoming request", body);
 
     console.log("[generate-images] provider selected:", provider);
     console.log("[generate-images] API request started", {
