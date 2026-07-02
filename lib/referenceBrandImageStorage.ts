@@ -1,25 +1,11 @@
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
-
 import type { CreativeReferenceImage } from "@/lib/creativeReferences";
 import type { RankedReferenceImage } from "@/lib/referenceImageRanking";
+import {
+  getImageStorage,
+  imageExtensionFromContentType,
+} from "@/lib/imageStorage.server";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
-
-function extensionFromContentType(contentType: string | null, url: string): string {
-  if (contentType?.includes("png")) return "png";
-  if (contentType?.includes("webp")) return "webp";
-  if (contentType?.includes("gif")) return "gif";
-  if (contentType?.includes("jpeg") || contentType?.includes("jpg")) {
-    return "jpg";
-  }
-
-  const lower = url.toLowerCase();
-  if (lower.includes(".png")) return "png";
-  if (lower.includes(".webp")) return "webp";
-  if (lower.includes(".gif")) return "gif";
-  return "jpg";
-}
 
 export function referenceBrandSlug(brandName: string, websiteUrl: string): string {
   const fromName = brandName
@@ -50,14 +36,7 @@ export async function downloadReferenceBrandImages(
   brandSlug: string,
   rankedImages: RankedReferenceImage[],
 ): Promise<CreativeReferenceImage[]> {
-  const folder = path.join(
-    process.cwd(),
-    "public",
-    "creative-references",
-    `brand-${brandSlug}`,
-  );
-  await mkdir(folder, { recursive: true });
-
+  const storage = getImageStorage();
   const saved: CreativeReferenceImage[] = [];
 
   for (const [index, image] of rankedImages.entries()) {
@@ -79,18 +58,21 @@ export async function downloadReferenceBrandImages(
         continue;
       }
 
-      const extension = extensionFromContentType(
+      const extension = imageExtensionFromContentType(
         response.headers.get("content-type"),
         image.url,
       );
       const filename = `ref-${index + 1}.${extension}`;
-      const absolutePath = path.join(folder, filename);
-      await writeFile(absolutePath, buffer);
+      const localPath = await storage.save(
+        `creative-references/brand-${brandSlug}`,
+        filename,
+        buffer,
+      );
 
       saved.push({
         id: `cref-brand-${brandSlug}-${index + 1}`,
         url: image.url,
-        localPath: `/creative-references/brand-${brandSlug}/${filename}`,
+        localPath,
         label: `Reference ${index + 1}`,
         source: "brand-import",
       });

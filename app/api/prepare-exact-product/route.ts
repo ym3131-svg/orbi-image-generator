@@ -1,6 +1,5 @@
 import { requireApiAuth } from "@/lib/apiAuth.server";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { getImageStorage } from "@/lib/imageStorage.server";
 import { ensureError } from "@/lib/ensureError";
 import { removeProductBackground } from "@/lib/backgroundRemoval";
 import { readLocalImageAsDataUrl } from "@/lib/productImageStorage";
@@ -68,9 +67,6 @@ export async function POST(request: Request) {
       productUrl?.trim() || "product",
       productId?.trim() || "product",
     );
-    const folder = path.join(process.cwd(), "public", "products", productSlug);
-    await mkdir(folder, { recursive: true });
-
     let sourceBuffer: Buffer;
     if (primary.localPath) {
       const dataUrl = await readLocalImageAsDataUrl(primary.localPath);
@@ -89,10 +85,11 @@ export async function POST(request: Request) {
     }
 
     const cutoutBuffer = await removeProductBackground(sourceBuffer);
-    const cutoutAbsolutePath = path.join(folder, EXACT_PRODUCT_CUTOUT_FILENAME);
-    await writeFile(cutoutAbsolutePath, cutoutBuffer);
-
-    const cutoutPath = `/products/${productSlug}/${EXACT_PRODUCT_CUTOUT_FILENAME}`;
+    const cutoutPath = await getImageStorage().save(
+      `products/${productSlug}`,
+      EXACT_PRODUCT_CUTOUT_FILENAME,
+      cutoutBuffer,
+    );
     const visualDna = normalizeProductVisualDna(productVisualDna);
     const asset: ExactProductAsset = {
       primaryImageId: primary.id,

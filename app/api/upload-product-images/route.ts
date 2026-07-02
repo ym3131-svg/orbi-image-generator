@@ -4,8 +4,7 @@ import { finalizeProductImages } from "@/lib/productImageAssets";
 import { inferUploadRole } from "@/lib/productImageUpload";
 import type { ProductImage } from "@/lib/productMemory";
 import { productSlugFromUrl } from "@/lib/productMemory";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { getImageStorage } from "@/lib/imageStorage.server";
 import { NextResponse } from "next/server";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -55,9 +54,7 @@ export async function POST(request: Request) {
       ? productSlugFromUrl(productUrl, productId)
       : slugFromProductId(productId);
 
-    const folder = path.join(process.cwd(), "public", "products", slug);
-    await mkdir(folder, { recursive: true });
-
+    const storage = getImageStorage();
     const saved: ProductImage[] = [];
     const startIndex = Number.isFinite(existingCount)
       ? Math.max(0, existingCount)
@@ -73,10 +70,7 @@ export async function POST(request: Request) {
 
       const extension = extensionFromMimeType(file.type, file.name);
       const filename = `upload-${index + 1}.${extension}`;
-      const absolutePath = path.join(folder, filename);
-      await writeFile(absolutePath, buffer);
-
-      const localPath = `/products/${slug}/${filename}`;
+      const localPath = await storage.save(`products/${slug}`, filename, buffer);
       const isFirstOverall = startIndex === 0 && offset === 0;
 
       saved.push({
